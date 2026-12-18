@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/images/aegis-logo.png" alt="AEGIS Guardrails logo" width="180"/>
+
 # 🛡️ AEGIS Guardrails
 
 ### Real-Time AI Prompt and Response Security Engine
