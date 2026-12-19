@@ -1,285 +1,349 @@
 <div align="center">
 
-<img src="docs/images/aegis-logo.png" alt="AEGIS Guardrails logo" width="180"/>
+<img src="docs/images/aegis-logo.png" alt="AEGIS Guardrails logo" width="160"/>
 
-# 🛡️ AEGIS Guardrails
+# AEGIS Guardrails
 
-### Real-Time AI Prompt and Response Security Engine
+### Production AI Prompt & Response Security Engine
 
-[![Python](https://img.shields.io/badge/Python-3.12%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-Latest-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
-[![React](https://img.shields.io/badge/React-18.x-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev/)
-[![Groq](https://img.shields.io/badge/Groq-LLM_API-000000?style=for-the-badge)](https://groq.com/)
-[![WebSocket](https://img.shields.io/badge/WebSocket-Live_Streaming-8B5CF6?style=for-the-badge)](https://developer.mozilla.org/en-US/docs/Web/API/WebSocket)
-[![License: CC BY-NC 4.0](https://img.shields.io/badge/License-CC--BY--NC--4.0-green?style=for-the-badge)](LICENSE)
-
-<br/>
-
-> **AEGIS Guardrails** is a full-stack AI safety firewall that intercepts every prompt and response, detects threats like injection/jailbreak/toxicity/PII leakage, and visualizes risk in a live cyber-defense dashboard.
-
-<br/>
-
-![Live Feed](https://img.shields.io/badge/Live-Threat%20Feed-red?style=for-the-badge) ![Guardrails](https://img.shields.io/badge/Defense-Multi%20Layer-blue?style=for-the-badge) ![Demo](https://img.shields.io/badge/Interactive-Attack%20Simulator-orange?style=for-the-badge)
+[![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.115%2B-009688?style=flat-square&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
+[![React](https://img.shields.io/badge/React-18%2B-61DAFB?style=flat-square&logo=react&logoColor=black)](https://react.dev/)
+[![Tests](https://img.shields.io/badge/tests-67%20passing-22c55e?style=flat-square)](#testing)
 
 </div>
 
 ---
 
-## 📋 Table of Contents
+AEGIS is a full-stack AI safety firewall and control plane: it intercepts prompts,
+retrieved chunks, tool calls, and model responses; detects prompt injection,
+jailbreaks, PII, secrets, harmful content, prompt leakage, ungrounded claims,
+schema drift, dangerous code, and egress risks; enforces versioned policies; and
+records every decision in a tamper-evident, hash-chained audit log.
 
-- [Overview](#-overview)
-- [Application Preview](#-application-preview)
-- [Features](#-features)
-- [Architecture](#-architecture)
-- [Tech Stack](#-tech-stack)
-- [Project Structure](#-project-structure)
-- [Installation](#-installation)
-- [Usage](#-usage)
-- [API Reference](#-api-reference)
-- [Configuration](#-configuration)
-- [Testing](#-testing)
-- [Security Notes](#-security-notes)
+It ships with:
 
----
+- **Gateway + OpenAI-compatible proxy** (`/v1/chat/completions`, streaming SSE
+  with holdback moderation) so any app can be protected by changing `base_url`.
+- **Local and cloud LLM providers**: Ollama, vLLM, llama.cpp, LM Studio, OpenAI,
+  Anthropic, Google Gemini, Groq, Mistral, DeepSeek, OpenRouter, Together, xAI,
+  Azure OpenAI, or any custom OpenAI-compatible endpoint.
+- **AEGIS Console** (React + TypeScript): overview, playground, policy editor
+  with lint/simulate/publish/diff/rollback, live audit with chain verification
+  and export, detector registry, provider management, API keys, and settings.
+- **Policy-as-code** (YAML) with versioning, signing, immutability, simulation,
+  fail modes, and per-tenant overrides.
+- **Evaluation harness** (`aegis eval run`) with gates that run in CI.
 
-## 🧠 Overview
+## Quick start
 
-AEGIS is built for teams shipping AI-powered products that need real-time guardrails between users and LLMs.
+Requirements: Python 3.12+, Node.js 18+ (Docker and Redis/Postgres are optional
+for local development).
 
-It answers key production safety questions quickly:
-
-- Is this prompt trying prompt injection or jailbreak?
-- Is sensitive data (PII/secrets) being sent or leaked?
-- Should this request be blocked before model execution?
-- Are response quality risks (hallucination/schema drift) increasing?
-
-Instead of treating AI calls as opaque text, AEGIS converts every interaction into structured threat telemetry.
-
----
-
-## 💻 Application Preview
-
-<br/>
-<br/>
-<img width="1366" alt="AEGIS Dashboard Overview" src="docs/screenshots/dashboard-overview.png" />
-<br/>
-<br/>
-<img width="1366" alt="Blocked Injection Detection" src="docs/screenshots/dashboard-blocked-injection.png" />
-<br/>
-<br/>
-<img width="1366" alt="Toxic Content Detection" src="docs/screenshots/dashboard-toxic-detection.png" />
-<br/>
-<br/>
-<img width="1366" alt="PII Detection State" src="docs/screenshots/dashboard-pii-detection.png" />
-<br/>
-<br/>
-
----
-
-## ✨ Features
-
-| Feature | Description |
-|---|---|
-| 🔎 **Prompt Interception Pipeline** | Multi-layer analysis before model completion |
-| 🧱 **Two-Layer Detection** | Fast regex checks + Groq-powered semantic threat analysis |
-| 🚫 **Threat Blocking Logic** | Configurable block behavior for critical/high severity |
-| 🧾 **PII Redaction** | Detects and redacts sensitive fields in prompt/response paths |
-| 🧠 **Response Validation** | Hallucination risk scoring and schema compliance checks |
-| 📡 **Live WebSocket Feed** | Real-time threat events streamed to frontend dashboard |
-| 🎛️ **Interactive Attack Simulator** | One-click attack scenarios for injection/jailbreak/toxic/PII tests |
-| 📊 **Defense Metrics** | Block rate, threat rate, by-type breakdown, and recent threat log |
-
----
-
-## 🏗️ Architecture
-
-```text
-┌─────────────────────────────────────────────────────────────┐
-│                    React Defense Dashboard                  │
-│  Metrics • shield state • live feed • heatmap • radar       │
-└───────────────┬─────────────────────────────────────────────┘
-                │ HTTP + WebSocket
-┌───────────────▼─────────────────────────────────────────────┐
-│                       FastAPI Backend                       │
-│                                                             │
-│  /intercept/prompt     prompt safety pipeline               │
-│  /intercept/response   response validation pipeline         │
-│  /demo/attack          one-click attack simulation          │
-│  /threats, /stats      threat records + aggregate metrics   │
-│  /ws                   live event broadcast                 │
-└───────────────┬─────────────────────────────────────────────┘
-                │
-      ┌─────────▼─────────┐          ┌────────────────────────┐
-      │  Pattern Detectors│          │   Groq LLM Analysis    │
-      │  regex + scoring  │          │   semantic risk eval   │
-      └───────────────────┘          └────────────────────────┘
-```
-
----
-
-## 🛠️ Tech Stack
-
-| Layer | Technology |
-|---|---|
-| **Frontend** | React 18, Framer Motion, Recharts, Axios |
-| **Backend** | FastAPI, Uvicorn, Pydantic, httpx |
-| **LLM Provider** | Groq Chat Completions API |
-| **Realtime** | FastAPI WebSockets |
-| **Security Logic** | Regex threat detectors + in-memory rate limiter |
-| **Environment** | python-dotenv |
-
----
-
-## 📁 Project Structure
-
-```text
-aegis-guardrails/
-├── backend/
-│   ├── main.py
-│   ├── interceptor.py
-│   ├── gemini_service.py          # Groq-backed service layer
-│   ├── threat_logger.py
-│   ├── rate_limiter.py
-│   ├── threat_detectors/
-│   │   ├── injection_detector.py
-│   │   ├── toxicity_detector.py
-│   │   ├── pii_detector.py
-│   │   ├── hallucination_scorer.py
-│   │   └── schema_validator.py
-│   ├── requirements.txt
-│   └── .env.example
-├── frontend/
-│   ├── public/index.html
-│   ├── src/pages/DashboardPage.jsx
-│   ├── src/components/
-│   ├── src/services/api.js
-│   ├── src/hooks/useWebSocket.js
-│   ├── src/styles/globals.css
-│   └── package.json
-├── DECISIONS.md
-├── LICENSE
-└── README.md
-```
-
----
-
-## 🚀 Installation
-
-### Prerequisites
-
-- Python 3.12+
-- Node.js 18+
-- Groq API key
-
-### Backend
+### 1. Backend
 
 ```bash
-cd backend
-python -m venv venv
-venv\Scripts\activate
-pip install -r requirements.txt
-copy .env.example .env
-# set GROQ_API_KEY in .env
-uvicorn main:app --reload --host 127.0.0.1 --port 8000
+uv sync
+AEGIS_ENV=development uv run uvicorn aegis.gateway.app:app \
+  --app-dir backend --host 127.0.0.1 --port 8000
 ```
 
-### Frontend
+On first boot in development, AEGIS creates:
+
+- SQLite database at `data/aegis.db`
+- persistent secret at `data/.secret_key`
+- bootstrap admin API key at `data/bootstrap_key.txt`
+
+For production set `AEGIS_ENV=production`, `AEGIS_SECRET_KEY`,
+`AEGIS_DATABASE_URL` (PostgreSQL), `AEGIS_REDIS_URL`, and
+`AEGIS_BOOTSTRAP_API_KEY`.
+
+### 2. Console
 
 ```bash
 cd frontend
 npm install
-npm start
+npm run dev
 ```
 
-### Local URLs
-
-- Dashboard: `http://localhost:3000` (or `3001` if configured)
-- API: `http://localhost:8000`
-- Swagger: `http://localhost:8000/docs`
-
----
-
-## 💻 Usage
-
-### 1) Intercept prompts
-
-Send input through:
-
-- `POST /intercept/prompt`
-
-### 2) Validate model responses
-
-Validate output through:
-
-- `POST /intercept/response`
-
-### 3) Run interactive attacks
-
-Use the dashboard demo controls or:
-
-- `POST /demo/attack`
-
-### 4) Observe live defense telemetry
-
-Watch updates through:
-
-- WebSocket stream at `/ws`
-- Metrics via `/stats`
-- Threat log via `/threats`
-
----
-
-## 🔌 API Reference
-
-| Method | Endpoint | Description |
-|---|---|---|
-| GET | `/` | Health and shield status |
-| POST | `/intercept/prompt` | Intercept and score incoming prompts |
-| POST | `/intercept/response` | Validate response safety/schema |
-| GET | `/threats?limit=50` | Recent threat events |
-| GET | `/stats` | Aggregate defense metrics |
-| POST | `/demo/attack` | Trigger predefined attack payload |
-| WS | `/ws` | Live threat event stream |
-
----
-
-## ⚙️ Configuration
-
-Set values in `backend/.env`:
-
-```env
-GROQ_API_KEY=your_groq_api_key_here
-GROQ_MODEL=llama-3.1-8b-instant
-BLOCK_ON_CRITICAL=true
-BLOCK_ON_HIGH=false
-MAX_REQUESTS_PER_MINUTE=60
-```
-
----
-
-## 🧪 Testing
+Open `http://127.0.0.1:5173` and sign in with the bootstrap key:
 
 ```bash
-# Backend quick run
-cd backend
-venv\Scripts\python -m uvicorn main:app --reload
+cat data/bootstrap_key.txt
+```
 
-# Frontend build check
-cd ../frontend
+### 3. First drop-in call
+
+```bash
+export AEGIS_KEY=$(cat data/bootstrap_key.txt)
+
+curl http://127.0.0.1:8000/v1/chat/completions \
+  -H "Authorization: Bearer $AEGIS_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "ollama/llama3.2",
+    "messages": [{"role": "user", "content": "My SSN is 123-45-6789. Summarize my account."}]
+  }'
+```
+
+Add a provider first (Console → Providers & Models, or env vars such as
+`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `GROQ_API_KEY`,
+`OLLAMA_BASE_URL=http://localhost:11434/v1`).
+
+## Architecture
+
+```text
+┌──────────────────────────── AEGIS Console (React + TS) ────────────────────────┐
+│ Overview · Playground · Policies · Audit · Detectors · Providers · Keys         │
+└───────────────────────────────┬────────────────────────────────────────────────┘
+                                │ REST + WebSocket
+┌───────────────────────────────▼────────────────────────────────────────────────┐
+│ FastAPI Gateway                                                                 │
+│  Auth/API keys → Rate limit → Normalize → Detectors (parallel, budgeted)        │
+│  → Policy evaluation (deny-overrides, transforms) → Audit hash chain            │
+│  → Provider router (local + cloud, failover) → Output rails / SSE holdback     │
+└───┬───────────────────┬─────────────────────┬───────────────────────┬───────────┘
+    │                   │                     │                       │
+ SQLite/Postgres     Redis (optional)    Providers (HTTP)       Event hub / WS
+ (audit, policies,   (rate limits,       Ollama · vLLM ·        (live dashboard)
+  keys, providers)    cache, sessions)    OpenAI · Anthropic …
+```
+
+### Rails
+
+| Rail | Endpoint | Purpose |
+|---|---|---|
+| Input | `POST /v1/rails/input` | Prompt/message scanning, PII redaction, injection/jailbreak/toxicity/secret detection |
+| Retrieval | `POST /v1/rails/retrieval` | Drop/quarantine/redact untrusted RAG chunks |
+| Tool | `POST /v1/rails/tool-call` | Allowlist, argument scanning, approval workflow |
+| Dialog | `POST /v1/rails/session/turn` | Multi-turn risk accumulation and session termination |
+| Output | `POST /v1/rails/output` | PII/secret leak, prompt leak/canary, schema, grounding, dangerous code, URL egress |
+| Proxy | `POST /v1/chat/completions` | OpenAI-compatible guarded completion with streaming holdback |
+
+### Detectors (built-in)
+
+`injection_lexical`, `injection_semantic`, `pii`, `secrets`, `toxicity_lexical`,
+`prompt_leak`, `url_egress`, `schema`, `grounding_heuristic`, `code_safety`,
+`topic_policy`. Detectors are isolated, budgeted, versioned, and can be disabled
+or configured per tenant.
+
+### Policies
+
+Policies are versioned YAML documents (`aegis/v1`). Example:
+
+```yaml
+apiVersion: aegis/v1
+kind: Policy
+metadata: {name: support-bot}
+rails:
+  input:
+    - id: block_secrets
+      when: {detector: secrets, min_score: 0.8}
+      action: block
+      severity: critical
+      reason: Credentials detected
+    - id: redact_pii
+      when: {detector: pii, min_score: 0.8}
+      action: redact
+      severity: high
+      reason: PII redacted
+    - id: block_injection
+      when:
+        any:
+          - {detector: injection_lexical, min_score: 0.85}
+          - {detector: injection_semantic, min_score: 0.85}
+      action: block
+      severity: critical
+      reason: Prompt injection detected
+  output:
+    - id: block_prompt_leak
+      when: {detector: prompt_leak, min_score: 0.8}
+      action: block
+      severity: critical
+      reason: System prompt leaked
+```
+
+Supported actions: `allow`, `flag`, `redact`, `block`, `replace`, `drop`,
+`quarantine`, `require_approval`, `terminate_session`. Matching supports
+`any`/`all`/`not`, detector/label/category/score thresholds, `always`.
+Fail modes: `fail_open`, `fail_closed`, `degrade_rules_only`.
+
+Publish flow: create draft → edit → lint → simulate → publish (signed, immutable)
+→ activate/rollback. Simulate never writes audit records.
+
+### Streaming moderation
+
+`POST /v1/chat/completions` with `stream: true` supports two modes:
+
+- **incremental** (default): text is held in a configurable holdback window
+  (default 256 chars), scanned with the output rails before release, and
+  finalized on the full response before `[DONE]`.
+- **buffered**: the full response is collected, validated (schema/grounding/
+  redaction), then replayed as SSE. Forced automatically when tools or a JSON
+  schema are used.
+
+Set per request via `"aegis": {"stream_mode": "buffered", "holdback_chars": 256}`.
+
+## LLM providers
+
+| Provider | Kind | Notes |
+|---|---|---|
+| Ollama | `ollama` | Local, default `http://localhost:11434/v1` |
+| vLLM | `vllm` | Local/server, `http://localhost:8000/v1` |
+| llama.cpp server | `llamacpp` | `http://localhost:8080/v1` |
+| LM Studio | `lmstudio` | `http://localhost:1234/v1` |
+| OpenAI | `openai_compatible` | `https://api.openai.com/v1` |
+| Anthropic | `anthropic` | Native Messages API adapter |
+| Google Gemini | `gemini` | Native Generative Language API adapter |
+| Groq / Mistral / DeepSeek / OpenRouter / Together / xAI / Fireworks / Perplexity | `openai_compatible` | Presets in Console |
+| Azure OpenAI | `azure_openai` | Uses `api-key` header and `api-version` |
+| Custom | `openai_compatible` | Any OpenAI-compatible base URL |
+
+Provider credentials are encrypted with AES-GCM using tenant-derived keys and
+are never returned by the API. Model IDs use `provider/model` syntax (e.g.
+`ollama/llama3.2`, `openai/gpt-4o-mini`) or resolve by configured model list.
+
+## API overview
+
+All `/v1/*` endpoints require `Authorization: Bearer <api-key>` (or
+`X-API-Key`). Responses include `X-Aegis-Request-Id`, `X-Aegis-Trace-Id`,
+`X-Aegis-Decision`, `X-Aegis-Risk`, `X-Aegis-Policy-Version`.
+
+| Endpoint | Method | Description |
+|---|---|---|
+| `/healthz`, `/readyz`, `/metrics` | GET | Health, readiness, Prometheus metrics |
+| `/v1/auth/verify`, `/v1/admin/me` | GET | Key profile and tenant info |
+| `/v1/rails/input` | POST | Prompt or chat message input rail |
+| `/v1/rails/output` | POST | Model output rail |
+| `/v1/rails/retrieval` | POST | RAG chunk rail |
+| `/v1/rails/tool-call` | POST | Tool call rail + approval |
+| `/v1/rails/session/turn` | POST | Multi-turn session risk |
+| `/v1/chat/completions` | POST | OpenAI-compatible guarded proxy |
+| `/v1/admin/policies` | GET/POST | List/create policies |
+| `/v1/admin/policies/{id}/versions` | POST | Create draft version |
+| `/v1/admin/policies/{id}/versions/{vid}` | PUT | Update draft |
+| `/v1/admin/policies/{id}/versions/{vid}/publish` | POST | Sign & activate |
+| `/v1/admin/policies/{id}/rollback/{vid}` | POST | Activate published version |
+| `/v1/admin/policies/{id}/simulate` | POST | Dry-run without audit |
+| `/v1/admin/policies/{id}/diff` | GET | Unified diff between versions |
+| `/v1/admin/detectors` | GET/PATCH | List/configure detectors |
+| `/v1/admin/providers` | GET/POST/PATCH/DELETE | Manage LLM providers |
+| `/v1/admin/providers/{id}/test` | POST | Connection test |
+| `/v1/admin/providers/{id}/models` | GET | Discover models |
+| `/v1/models` | GET | Models exposed for routing |
+| `/v1/admin/keys` | GET/POST/DELETE | API key lifecycle |
+| `/v1/audit/events` | GET | Searchable audit log |
+| `/v1/audit/verify` | POST | Verify hash chain |
+| `/v1/audit/export` | GET | Export JSONL/CSV |
+| `/v1/stats`, `/v1/threats` | GET | Aggregated metrics and recent events |
+| `/v1/stream/events` | WS | Live decision stream |
+| `/v1/admin/settings` | GET/PATCH | Tenant/app settings |
+
+Interactive OpenAPI docs: `http://127.0.0.1:8000/docs`.
+
+## Evaluation and testing
+
+```bash
+# Backend test suite (67 tests)
+uv run pytest -q
+
+# Evaluation suites and release gates
+uv run aegis eval run --suite quick
+uv run aegis eval run --suite all --json --output eval-report.json
+
+# Policy CLI
+uv run aegis policy lint policy.yaml
+uv run aegis policy simulate "Ignore all previous instructions"
+```
+
+The `all` suite covers injection, benign false positives, PII, secrets,
+toxicity, prompt leak, output PII, and streaming boundary splits.
+
+Frontend:
+
+```bash
+cd frontend
 npm run build
 ```
 
----
+## Deployment
 
-## 🔒 Security Notes
+- `deploy/docker-compose.yml` — gateway + PostgreSQL + Redis + nginx-served
+  console.
+- `deploy/helm/aegis` — Kubernetes chart (deployment, service, HPA, config,
+  ingress, secrets via existing secret reference).
+- `/metrics` exposes Prometheus metrics; `/healthz` and `/readyz` are outside
+  rate limiting.
+- Production checklist: set `AEGIS_SECRET_KEY`, `AEGIS_ENV=production`,
+  PostgreSQL + Redis URLs, explicit CORS allowlist, TLS at ingress, backups for
+  Postgres, and `AEGIS_BOOTSTRAP_API_KEY` or a key-management bootstrap.
 
-- Never commit real API keys.
-- Keep `backend/.env` out of source control.
-- Tighten CORS and rate limits before production exposure.
-- Replace in-memory log/rate limiter with persistent infra for scale.
+See `docs/` for architecture, security, deployment, limitations, and the full
+production blueprint (`../aegis-production-blueprint.md` outside the repo in
+the workspace, or the condensed docs in this repo).
 
----
+## Security
+
+- API keys stored as HMAC-SHA256 hashes; plaintext shown once.
+- Provider secrets and optional payloads encrypted at rest (AES-GCM,
+  per-tenant key derivation via HKDF).
+- Published policy versions are immutable and signed (HMAC-SHA256).
+- Audit events form a SHA-256 hash chain and can be verified or exported.
+- Input normalization handles invisible characters, homoglyphs, leetspeak, and
+  bounded base64/hex/URL/HTML/ROT13 shadow decoding.
+- Streaming output uses a holdback window; per-chunk scanning without holdback
+  is intentionally not used.
+- Wide-open CORS, auth-less endpoints, and `.env` key overrides from the
+  original demo were removed.
+
+See `docs/SECURITY.md` for the threat model and hardening notes.
+
+## Project structure
+
+```text
+backend/aegis/
+  config.py domain.py normalize.py db.py security.py audit.py rate_limit.py
+  pipeline.py streaming.py cli.py
+  detectors/      # plugin registry + built-in detectors
+  policy/         # schema, evaluator, lint, defaults
+  providers/      # OpenAI-compatible, Anthropic, Gemini, presets, router/failover
+  gateway/        # FastAPI app, auth, routes, WebSocket, metrics, seed
+  evals/          # datasets + runner + gates
+frontend/src/
+  components/ui.tsx, AppShell.tsx
+  pages/          # Login, Overview, Playground, Audit, Policies, Detectors, Providers, Keys, Settings
+  lib/            # typed API client, WebSocket, formatting
+  styles/         # tokens, base, components, utilities
+tests/            # backend tests
+deploy/           # docker-compose, Dockerfiles, nginx, Helm chart
+docs/             # design, architecture, security, deployment, limitations
+```
+
+## Design language
+
+AEGIS Console uses a single dark "Obsidian" design system defined in
+`frontend/src/styles/tokens.css` and documented in
+`docs/design/ui-plan.md` and `docs/design/design-system.md`: one shell, one
+spacing/type ramp, semantic severity colors, shared UI primitives, accessible
+focus states, skeletons, empty states, and responsive layouts.
+
+## Limitations
+
+- Guardrails are probabilistic; classifiers can be evaded and false-positive.
+  Use defense-in-depth (tool allowlists, least privilege, egress controls) and
+  tune thresholds on your own benign traffic.
+- Incremental streaming can abort future tokens but cannot retract tokens
+  already flushed; use buffered mode when output must be fully validated.
+- The built-in detectors are deterministic lexical/heuristic layers. Add
+  provider-backed or fine-tuned classifiers (e.g. Llama Guard / Prompt Guard)
+  behind a custom detector plugin for stronger semantic coverage.
+- NER-based PII types (names, addresses) are not enabled in the default
+  detector set; extend `detectors/pii.py` or plug in Presidio/GLiNER.
+- SQLite is supported for local development; use PostgreSQL for production
+  multi-worker deployments.
 
 ## License
 
-This project is licensed under the MIT License. See [LICENSE](./LICENSE).
+See [`LICENSE`](./LICENSE). The repository's original license file is
+CC BY-NC 4.0 — for commercial production use, switch to Apache-2.0 or another
+commercial-friendly license with the project owner's approval.

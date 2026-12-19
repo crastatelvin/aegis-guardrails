@@ -1,0 +1,58 @@
+replicaCount: 2
+
+gateway:
+  image:
+    repository: ghcr.io/crastatelvin/aegis-gateway
+    tag: "2.0.0"
+    pullPolicy: IfNotPresent
+  containerPort: 8000
+  resources:
+    requests: { cpu: 250m, memory: 512Mi }
+    limits: { cpu: "1", memory: 1Gi }
+  env:
+    AEGIS_ENV: production
+    AEGIS_LOG_LEVEL: INFO
+    AEGIS_AUTO_GENERATE_KEY: "false"
+    AEGIS_ENABLE_DOCS: "true"
+    AEGIS_RATE_LIMIT_PER_MINUTE: "600"
+    AEGIS_CORS_ORIGINS: "http://localhost:8080"
+
+web:
+  image:
+    repository: ghcr.io/crastatelvin/aegis-web
+    tag: "2.0.0"
+    pullPolicy: IfNotPresent
+  containerPort: 80
+  resources:
+    requests: { cpu: 50m, memory: 64Mi }
+    limits: { cpu: 250m, memory: 128Mi }
+
+# Name of an existing Kubernetes secret containing AEGIS_SECRET_KEY,
+# AEGIS_BOOTSTRAP_API_KEY, AEGIS_DATABASE_URL, AEGIS_REDIS_URL and any
+# provider keys. The chart does not store secrets in values.
+existingSecret: aegis-secrets
+
+service:
+  type: ClusterIP
+  port: 8000
+
+webService:
+  type: ClusterIP
+  port: 80
+
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 8
+  targetCPUUtilizationPercentage: 70
+
+ingress:
+  enabled: false
+  className: nginx
+  host: aegis.example.com
+  tlsSecret: ""
+  annotations: {}
+
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1

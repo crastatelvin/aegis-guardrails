@@ -1,0 +1,12 @@
+apiVersion: v2
+name: aegis
+description: AEGIS Guardrails — production AI prompt and response security engine
+type: application
+version: 2.0.0
+appVersion: "2.0.0"
+keywords:
+  - ai-security
+  - guardrails
+  - llm
+  - prompt-injection
+home: https://github.com/crastatelvin/aegis-guardrails

@@ -33,7 +33,7 @@ def test_holdback_buffer_never_releases_tail():
 
 
 def test_holdback_buffer_boundary_holds_full_secret():
-    secret = "«FREEPI_SECRET:API_KEY_277»"
+    secret = "S3CR3T-TOKEN-0123456789"
     for split in range(1, len(secret)):
         buf = HoldbackBuffer(holdback_chars=len(secret) + 5)
         assert buf.feed(secret[:split]) == ""

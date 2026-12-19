@@ -75,7 +75,7 @@ class Settings(BaseSettings):
     require_policy_approval: bool = False
 
     @model_validator(mode="after")
-    def _validate_production_secret(self) -> "Settings":
+    def _validate_production_secret(self) -> Settings:
         if not self.is_development and not os.getenv("AEGIS_SECRET_KEY"):
             raise ValueError("AEGIS_SECRET_KEY must be set explicitly in non-development environments")
         return self

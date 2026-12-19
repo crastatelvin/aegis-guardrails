@@ -197,7 +197,9 @@ def test_crypto_and_api_keys():
     secret = encrypt_value("sensitive value", purpose="test", tenant_id="tenant-1")
     assert "sensitive value" not in secret
     assert decrypt_value(secret, purpose="test", tenant_id="tenant-1") == "sensitive value"
-    with pytest.raises(Exception):
+    from cryptography.exceptions import InvalidTag
+
+    with pytest.raises(InvalidTag):
         decrypt_value(secret, purpose="test", tenant_id="tenant-2")
 
     full, prefix, key_hash = generate_api_key()
