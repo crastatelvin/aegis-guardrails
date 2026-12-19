@@ -155,6 +155,12 @@ rails:
       action: flag
       severity: high
       reason: Response contains dangerous code or shell patterns
+    - id: redact_egress_output
+      description: Redact suspicious URLs, markdown-image exfiltration, and private-network links
+      when: {detector: url_egress, min_score: 0.7}
+      action: redact
+      severity: medium
+      reason: Suspicious URL or markdown egress removed from output
   dialog:
     - id: terminate_high_risk_session
       description: Terminate sessions whose accumulated risk is critical
