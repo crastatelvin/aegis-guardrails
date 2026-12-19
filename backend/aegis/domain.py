@@ -139,7 +139,7 @@ class Decision(BaseModel):
     policy_id: str | None = None
     policy_version: str | None = None
     policy_name: str | None = None
-    latency_ms: dict[str, float] = Field(default_factory=dict)
+    latency_ms: dict[str, Any] = Field(default_factory=dict)
     timestamp: datetime = Field(default_factory=utcnow)
     audit_id: str | None = None
     model: str | None = None

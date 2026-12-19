@@ -211,6 +211,20 @@ class EvalRun(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
+class SessionState(Base):
+    __tablename__ = "session_state"
+    __table_args__ = (UniqueConstraint("tenant_id", "session_id", name="uq_tenant_session"),)
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: new_id("ses"))
+    tenant_id: Mapped[str] = mapped_column(ForeignKey("tenants.id"), index=True)
+    session_id: Mapped[str] = mapped_column(String(160), index=True)
+    turns: Mapped[int] = mapped_column(Integer, default=0)
+    risk_sum: Mapped[float] = mapped_column(Float, default=0.0)
+    max_risk: Mapped[float] = mapped_column(Float, default=0.0)
+    categories: Mapped[dict[str, int]] = mapped_column(JSON, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+
 _engine: AsyncEngine | None = None
 _session_factory: async_sessionmaker[AsyncSession] | None = None
 
