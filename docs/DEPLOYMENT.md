@@ -64,11 +64,28 @@ replicas; data plane is stateless (policy/keys/audit in Postgres).
 | `AEGIS_MAX_SEGMENTS` | `64` | Normalization segment cap |
 | `AEGIS_HOLD_BACK_CHARS` | `256` | Default streaming holdback window |
 | `AEGIS_ENABLE_DOCS` | `true` | Disable `/docs` in production if desired |
+| `AEGIS_REGION` | `local` | Region label in health and archive manifests |
+| `AEGIS_CACHE_ENABLED` / `AEGIS_CACHE_TTL_SECONDS` | `true` / `120` | Decision cache toggle and TTL |
+| `AEGIS_BREAKER_ENABLED` / `AEGIS_BREAKER_MIN_REQUESTS` / `AEGIS_BREAKER_BLOCK_RATIO` / `AEGIS_BREAKER_COOLDOWN_SECONDS` | `true` / `25` / `0.5` / `120` | False-positive DoS circuit breaker |
+| `AEGIS_REQUIRE_POLICY_APPROVAL` | `false` | Require second-admin approval to publish policies |
+| `AEGIS_PAYLOAD_STORE_ENABLED` / `AEGIS_PAYLOAD_RETENTION_DAYS` | `false` / `7` | Encrypted raw payload storage (also needs tenant opt-in) |
+| `AEGIS_ARCHIVE_DIR` / `AEGIS_ARCHIVE_S3_BUCKET` | `./data/audit-archive` / unset | WORM archive destination |
+| `AEGIS_OIDC_ENABLED`, `AEGIS_OIDC_ISSUER`, `AEGIS_OIDC_CLIENT_ID`, `AEGIS_OIDC_CLIENT_SECRET`, `AEGIS_OIDC_REDIRECT_URI`, `AEGIS_OIDC_ADMIN_EMAILS`, `AEGIS_OIDC_FRONTEND_REDIRECT` | disabled | OIDC SSO |
+| `AEGIS_SCIM_TOKEN` | unset | Enables SCIM 2.0 bearer token provisioning |
 
 Provider env seeding (optional): `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`,
 `GEMINI_API_KEY`, `GROQ_API_KEY`, `MISTRAL_API_KEY`, `DEEPSEEK_API_KEY`,
 `OPENROUTER_API_KEY`, `TOGETHER_API_KEY`, `XAI_API_KEY`, `OLLAMA_BASE_URL`,
 plus matching `*_BASE_URL` and `*_MODEL` overrides.
+
+## Multi-region notes
+
+Set `AEGIS_REGION` per regional gateway and keep tenant data/archives in the
+tenant's region. All data plane pods share the same Postgres (or regional
+Postgres) and Redis for control state; route users to their home region at the
+edge. Archives are written to the region's configured `AEGIS_ARCHIVE_DIR` or
+S3 bucket (enable bucket Object Lock for true WORM retention). Verify each
+region's audit chain and archives independently.
 
 ## Backups and operations
 

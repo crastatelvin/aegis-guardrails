@@ -9,6 +9,7 @@ import AuditPage from "./pages/AuditPage";
 import PoliciesPage from "./pages/PoliciesPage";
 import DetectorsPage from "./pages/DetectorsPage";
 import ProvidersPage from "./pages/ProvidersPage";
+import McpPage from "./pages/McpPage";
 import KeysPage from "./pages/KeysPage";
 import SettingsPage from "./pages/SettingsPage";
 
@@ -37,6 +38,7 @@ export default function App() {
                     <Route path="/policies" element={<PoliciesPage />} />
                     <Route path="/detectors" element={<DetectorsPage />} />
                     <Route path="/providers" element={<ProvidersPage />} />
+                    <Route path="/mcp" element={<McpPage />} />
                     <Route path="/keys" element={<KeysPage />} />
                     <Route path="/settings" element={<SettingsPage />} />
                     <Route path="*" element={<Navigate to="/" replace />} />

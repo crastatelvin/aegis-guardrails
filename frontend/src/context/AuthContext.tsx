@@ -36,6 +36,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
+    try {
+      const match = window.location.hash.match(/sso_token=([^&]+)/);
+      if (match) {
+        setStoredKey(decodeURIComponent(match[1]));
+        window.history.replaceState(null, "", window.location.pathname + window.location.search);
+      }
+    } catch {
+      /* ignore malformed hash */
+    }
     void refresh();
   }, [refresh]);
 

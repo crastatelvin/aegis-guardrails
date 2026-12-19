@@ -108,6 +108,17 @@ export interface Profile {
   app: { id: string; name: string; env: string } | null;
   version: string;
   runtime_env: string;
+  auth_method?: string;
+  features?: FeatureFlags;
+}
+
+export interface FeatureFlags {
+  require_policy_approval: boolean;
+  oidc_enabled: boolean;
+  scim_enabled: boolean;
+  payload_store_enabled: boolean;
+  cache_enabled: boolean;
+  breaker_enabled: boolean;
 }
 
 export interface PolicySummary {
@@ -203,6 +214,67 @@ export interface ApiKeyInfo {
 export interface AppSettings {
   tenant: { id: string; name: string; slug: string; settings: Record<string, unknown> };
   app: { id: string; name: string; env: string } | null;
+  features?: FeatureFlags;
+}
+
+export interface ApprovalInfo {
+  id: string;
+  kind: string;
+  status: string;
+  subject_hash: string;
+  requested_by: string;
+  decided_by: string | null;
+  reason: string;
+  created_at: string;
+  expires_at: string | null;
+}
+
+export interface McpServerInfo {
+  id: string;
+  name: string;
+  url: string;
+  transport: string;
+  key_configured: boolean;
+  key_hint: string | null;
+  allowed_tools: string[];
+  pinned_manifest_hash: string | null;
+  manifest: McpTool[];
+  manifest_hash: string | null;
+  enabled: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface McpTool {
+  name: string;
+  description: string;
+  inputSchema?: Record<string, unknown>;
+  description_findings?: { label: string; severity: string; detail: string }[];
+  allowed?: boolean;
+}
+
+export interface McpDiscovery {
+  server_id: string;
+  name?: string;
+  manifest_hash: string;
+  pinned_manifest_hash: string | null;
+  drift: boolean;
+  pinned: boolean;
+  tools: McpTool[];
+  warnings: string[];
+}
+
+export interface McpSessionInfo {
+  session_id: string;
+  server_id: string;
+  server_name?: string;
+  manifest_hash: string;
+  pinned_manifest_hash: string | null;
+  drift: boolean;
+  blocked_reason: string;
+  tools: McpTool[];
+  warnings: string[];
+  expires_at: string | null;
 }
 
 export interface EvalResult {

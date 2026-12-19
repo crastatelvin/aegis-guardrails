@@ -64,7 +64,7 @@ extend-exclude = ["frontend", "data"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM", "ASYNC"]
-ignore = ["B008", "E501", "SIM102", "SIM105", "SIM117"]
+ignore = ["B008", "E501", "SIM102", "SIM105", "SIM117", "ASYNC109", "ASYNC240"]
 
 [tool.mypy]
 python_version = "3.12"

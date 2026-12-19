@@ -12,23 +12,36 @@
   injection/jailbreak patterns and encodings, PII patterns with validators,
   secrets/entropy, toxicity patterns, prompt-leak canaries/similarity, URL
   egress, JSON schema, grounding heuristics, dangerous code, and topic policies.
-  They do not include neural guard models (Llama Guard / Prompt Guard / NER)
-  out of the box; those can be added as detector plugins or through a provider.
+  Optional neural detectors (Llama Prompt Guard 2, Llama Guard 3/4, Presidio
+  NER) are included behind the `neural` extra and disabled by default; models
+  are not bundled and depend on transformers/torch/Presidio availability.
 - **PII coverage** includes emails, phone numbers, SSN, Luhn-valid cards, IPs,
-  Aadhaar, PAN, IBAN, and credential assignments. Names, addresses, and many
-  national IDs require NER/Presidio recognizers to be added.
+  Aadhaar, PAN, IBAN, and credential assignments; NER types (names, addresses)
+  require enabling the optional `pii_ner` detector with Presidio installed.
 - **Grounding** is a heuristic claim-overlap/citation check, not a formal
   entailment model. Treat it as a signal to flag/escalate, not proof.
 - **Multi-turn session rail** accumulates risk scores and terminates sessions
   over threshold; it is not a trained conversational jailbreak classifier.
-- **Tool-call rail** supports allowlists, argument scanning, untrusted
-  provenance approval and continues-approval records; it does not execute
-  tools, so actual sandboxing must live in your tool runtime.
-- **Rate limiting** is in-memory unless Redis is configured; multi-worker
-  production deployments should enable Redis.
-- **Audit payload storage** (encrypted raw text) schema exists but is not
-  enabled by default and has no retrieval UI.
-- **MCP proxy** endpoint is not implemented in this milestone; tool-call rails
-  and provider proxying are implemented.
+- **MCP proxy** supports HTTP streamable JSON-RPC MCP servers, manifest
+  pinning/drift detection, description/output scanning, allowlists, and
+  approvals. It does not spawn local stdio MCP processes or sandbox tool
+  execution—use isolated tool runtimes for that.
+- **Tool sandboxing** is external to AEGIS: the gateway guards arguments and
+  outputs and can require approval, but the runtime executing tools must still
+  enforce least privilege and network egress controls.
+- **Rate limiter and breaker state** are in-memory unless Redis is configured
+  for rate limits; breaker state is per worker process.
+- **Payload store and archives**: encrypted payloads require both server and
+  tenant opt-in and are purged after expiry; archives are signed, read-only
+  JSONL+manifest files on local/volume storage or S3 Object Lock (boto3
+  required). Archive listing/verification works per tenant directory.
+- **Multi-region** is deployment guidance: run regional gateways and keep
+  data residency per region; automated cross-region replication is not bundled.
+- **OIDC/SCIM** support single-tenant console provisioning; multi-tenant SCIM
+  mapping and IdP group-to-role mapping are minimal.
+- **Decision cache** stores only deterministic policy decisions for input/output
+  rails up to 16k chars, scoped by tenant/policy/detector versions; cache hits
+  skip audit? No — every request is still audited; only detector execution is
+  skipped.
 - **License:** Apache-2.0. Optional neural models (Llama Guard / Prompt Guard)
   and hosted providers are governed by their own licenses and terms.

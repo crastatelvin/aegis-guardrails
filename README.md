@@ -32,7 +32,19 @@ It ships with:
   with lint/simulate/publish/diff/rollback, live audit with chain verification
   and export, detector registry, provider management, API keys, and settings.
 - **Policy-as-code** (YAML) with versioning, signing, immutability, simulation,
-  fail modes, and per-tenant overrides.
+  fail modes, per-tenant overrides, and optional four-eyes publish approvals.
+- **MCP security gateway**: server registry, tool discovery, description
+  scanning, manifest hash pinning, rug-pull/drift detection, tool allowlists,
+  argument rails, approvals, and untrusted tool-output scanning.
+- **Enterprise identity**: OIDC SSO login (PKCE/state/JWKS-verified ID tokens),
+  opaque revocable admin sessions, and SCIM 2.0 user provisioning/deprovisioning.
+- **Resilience**: scoped decision cache (Redis or memory), block-rate
+  false-positive circuit breaker, encrypted payload store with audited reveal,
+  signed WORM audit archives (filesystem + optional S3 Object Lock), and
+  multi-region deployment guidance.
+- **Optional neural guard models** (install `aegis-guardrails[neural]`): Llama
+  Prompt Guard 2, Llama Guard 3/4, and Presidio NER detectors (disabled by
+  default, lazily loaded, degrade safely).
 - **Evaluation harness** (`aegis eval run`) with gates that run in CI.
 
 ## Quick start
@@ -231,6 +243,24 @@ All `/v1/*` endpoints require `Authorization: Bearer <api-key>` (or
 | `/v1/admin/providers/{id}/test` | POST | Connection test |
 | `/v1/admin/providers/{id}/models` | GET | Discover models |
 | `/v1/models` | GET | Models exposed for routing |
+| `/v1/admin/mcp/servers` | GET/POST/PATCH/DELETE | Register and manage MCP servers |
+| `/v1/admin/mcp/servers/{id}/discover` | POST | Fetch tools, scan descriptions, compare manifest |
+| `/v1/admin/mcp/servers/{id}/pin` | POST | Pin/approve current manifest hash |
+| `/v1/mcp/sessions` | POST | Create guarded MCP session (drift check) |
+| `/v1/mcp/sessions/{id}/tools` | GET | List allowed tools for session |
+| `/v1/mcp/sessions/{id}/tools/call` | POST | Guarded tool call + untrusted output scan |
+| `/v1/admin/approvals` | GET | Pending/decided approvals queue |
+| `/v1/admin/approvals/{id}/approve` | POST | Second-admin approve (four-eyes) |
+| `/v1/admin/approvals/{id}/reject` | POST | Reject approval request |
+| `/v1/auth/oidc/config`, `/v1/auth/oidc/login`, `/v1/auth/oidc/callback` | GET | OIDC SSO login flow |
+| `/scim/v2/Users`, `/scim/v2/Users/{id}` | GET/POST/PATCH/PUT/DELETE | SCIM 2.0 provisioning (bearer token) |
+| `/v1/audit/events/{id}/payload` | GET | Reveal encrypted payload (admin, audited) |
+| `/v1/admin/audit/archive` | POST | Create signed WORM audit archive |
+| `/v1/admin/audit/archives` | GET | List/verify archive manifests |
+| `/v1/admin/audit/purge-payloads` | POST | Purge expired encrypted payloads |
+| `/v1/admin/breaker/status`, `/v1/admin/breaker/reset` | GET/POST | Circuit breaker controls |
+| `/v1/admin/cache/stats`, `/v1/admin/cache/clear` | GET/POST | Decision cache controls |
+| `/v1/admin/admin-audit` | GET | Admin/privileged action audit |
 | `/v1/admin/keys` | GET/POST/DELETE | API key lifecycle |
 | `/v1/audit/events` | GET | Searchable audit log |
 | `/v1/audit/verify` | POST | Verify hash chain |
@@ -327,6 +357,17 @@ AEGIS Console uses a single dark "Obsidian" design system defined in
 spacing/type ramp, semantic severity colors, shared UI primitives, accessible
 focus states, skeletons, empty states, and responsive layouts.
 
+## Neural guard models (optional)
+
+```bash
+uv sync --extra neural
+```
+
+Enable a detector in a policy version (`detectors: {prompt_guard: {enabled: true}}`)
+or toggle it in the Console. Models are downloaded on first use from Hugging
+Face and require a GPU/CPU sized to the model; if dependencies or weights are
+missing the detector degrades and the decision records the failure.
+
 ## Limitations
 
 - Guardrails are probabilistic; classifiers can be evaded and false-positive.
@@ -334,11 +375,16 @@ focus states, skeletons, empty states, and responsive layouts.
   tune thresholds on your own benign traffic.
 - Incremental streaming can abort future tokens but cannot retract tokens
   already flushed; use buffered mode when output must be fully validated.
-- The built-in detectors are deterministic lexical/heuristic layers. Add
-  provider-backed or fine-tuned classifiers (e.g. Llama Guard / Prompt Guard)
-  behind a custom detector plugin for stronger semantic coverage.
-- NER-based PII types (names, addresses) are not enabled in the default
-  detector set; extend `detectors/pii.py` or plug in Presidio/GLiNER.
+- Neural models are opt-in and not bundled; their quality, licensing, and
+  hardware requirements depend on the chosen model.
+- The block-rate breaker is per-process unless extended with a shared store;
+  it trades temporary log-only behavior for availability during false-positive
+  spikes (alerting and admin reset are provided).
+- Encrypted payloads are off by default and require both the server flag and
+  tenant opt-in; archive upload to S3 requires `boto3` and a lock-enabled bucket.
+- Multi-region deployments are guidance-level: run regional data planes against
+  a shared control DB or replicate, and keep archives in each region; no
+  automated cross-region audit replication is bundled.
 - SQLite is supported for local development; use PostgreSQL for production
   multi-worker deployments.
 

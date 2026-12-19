@@ -1,8 +1,8 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { ArrowRight, Eye, EyeOff, ShieldCheck } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
-import { ApiError } from "../lib/api";
+import { ApiError, api } from "../lib/api";
 import { Button, Field, Input } from "../components/ui";
 
 export default function LoginPage() {
@@ -13,6 +13,22 @@ export default function LoginPage() {
   const [show, setShow] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [oidcEnabled, setOidcEnabled] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    api
+      .oidcConfig()
+      .then((config) => {
+        if (!cancelled) setOidcEnabled(Boolean(config.enabled));
+      })
+      .catch(() => {
+        /* OIDC config is optional */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -75,6 +91,13 @@ export default function LoginPage() {
             Sign in to console
           </Button>
         </form>
+        {oidcEnabled && (
+          <div className="mt-4">
+            <a className="btn btn-secondary w-full" style={{ height: 36 }} href="/v1/auth/oidc/login">
+              Sign in with SSO
+            </a>
+          </div>
+        )}
         <div className="mt-5 alert info" style={{ fontSize: 12 }}>
           <ShieldCheck size={14} style={{ marginTop: 2, flexShrink: 0 }} />
           <div>

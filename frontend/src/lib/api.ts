@@ -1,5 +1,10 @@
 import type {
   ApiKeyInfo,
+  ApprovalInfo,
+  McpDiscovery,
+  McpServerInfo,
+  McpSessionInfo,
+  McpTool,
   AppSettings,
   AuditEvent,
   Decision,
@@ -175,8 +180,44 @@ export const api = {
   revokeKey: (id: string) => request<{ ok: boolean }>(`/v1/admin/keys/${id}`, { method: "DELETE" }),
 
   settings: () => request<AppSettings>("/v1/admin/settings"),
-  updateSettings: (body: { tenant_name?: string; app_env?: string; retention_days?: number; content_capture?: boolean }) =>
+  updateSettings: (body: { tenant_name?: string; app_env?: string; retention_days?: number; content_capture?: boolean; allow_payload_storage?: boolean }) =>
     request<AppSettings>("/v1/admin/settings", { method: "PATCH", body }),
+
+  oidcConfig: () => request<{ enabled: boolean; issuer?: string; client_id?: string; login_url?: string }>("/v1/auth/oidc/config"),
+  approvals: (params: { status?: string; kind?: string } = {}) => request<ApprovalInfo[]>(`/v1/admin/approvals${qs(params)}`),
+  approveApproval: (id: string, reason = "") => request<ApprovalInfo>(`/v1/admin/approvals/${id}/approve`, { method: "POST", body: { reason } }),
+  rejectApproval: (id: string, reason = "") => request<ApprovalInfo>(`/v1/admin/approvals/${id}/reject`, { method: "POST", body: { reason } }),
+
+  revealPayload: (auditId: string) =>
+    request<{ audit_id: string; input: string; output: string; expires_at: string | null; legal_hold: boolean }>(
+      `/v1/audit/events/${auditId}/payload`,
+    ),
+  archiveAudit: () =>
+    request<{ manifest: Record<string, unknown>; events_path: string; manifest_path: string; verified: boolean }>(
+      "/v1/admin/audit/archive",
+      { method: "POST" },
+    ),
+  archives: () => request<Record<string, unknown>[]>("/v1/admin/audit/archives"),
+  verifyArchive: (archiveId: string) =>
+    request<{ valid: boolean; reason: string; event_count?: number }>(`/v1/admin/audit/archives/${archiveId}/verify`),
+  purgePayloads: () => request<{ ok: boolean; removed: number }>("/v1/admin/audit/purge-payloads", { method: "POST" }),
+  breakerStatus: () =>
+    request<{ tripped: boolean; cooldown_remaining_seconds: number; requests_in_window: number; block_ratio: number }>("/v1/admin/breaker/status"),
+  breakerReset: () => request<{ ok: boolean; tripped: boolean }>("/v1/admin/breaker/reset", { method: "POST" }),
+  cacheStats: () => request<{ backend: string; hits: number; misses: number; errors: number; entries: number }>("/v1/admin/cache/stats"),
+  cacheClear: () => request<{ ok: boolean }>("/v1/admin/cache/clear", { method: "POST" }),
+
+  mcpServers: () => request<McpServerInfo[]>("/v1/admin/mcp/servers"),
+  createMcpServer: (body: { name: string; url: string; api_key?: string; allowed_tools?: string[]; enabled?: boolean }) =>
+    request<McpServerInfo>("/v1/admin/mcp/servers", { method: "POST", body }),
+  updateMcpServer: (id: string, body: Record<string, unknown>) =>
+    request<McpServerInfo>(`/v1/admin/mcp/servers/${id}`, { method: "PATCH", body }),
+  deleteMcpServer: (id: string) => request<{ ok: boolean }>(`/v1/admin/mcp/servers/${id}`, { method: "DELETE" }),
+  discoverMcpServer: (id: string) => request<McpDiscovery>(`/v1/admin/mcp/servers/${id}/discover`, { method: "POST" }),
+  pinMcpServer: (id: string) => request<McpDiscovery>(`/v1/admin/mcp/servers/${id}/pin`, { method: "POST" }),
+  mcpCreateSession: (server_id: string) => request<McpSessionInfo>("/v1/mcp/sessions", { method: "POST", body: { server_id } }),
+  mcpSessionTools: (sessionId: string) =>
+    request<{ session_id: string; server_id: string; manifest_hash: string; drift: boolean; tools: McpTool[] }>(`/v1/mcp/sessions/${sessionId}/tools`),
 
   railInput: (body: Record<string, unknown>) => request<Decision>("/v1/rails/input", { method: "POST", body }),
   railOutput: (body: Record<string, unknown>) => request<Decision>("/v1/rails/output", { method: "POST", body }),

@@ -80,3 +80,32 @@
   list, code block).
 - Pages: Overview, Playground, Live Audit, Policies, Detectors, Providers &
   Models, API Keys, Settings.
+
+
+## Extended components
+
+- **Decision cache (`cache.py`)** — caches deterministic input/output rail
+  decisions keyed by tenant, app, policy hash, detector/config signature, and
+  input hashes; Redis when configured, TTL/LRU memory otherwise. Session and
+  canary requests are never cached; every request is still audited.
+- **Block-rate breaker (`breaker.py`)** — per-tenant sliding window; when block
+  ratio crosses threshold with enough volume, blocking actions are downgraded to
+  `flag` with `metadata.breaker_override` and cooldown, then auto-reset.
+- **OIDC/SCIM (`gateway/oidc.py`, `routes/sso.py`, `routes/scim.py`)** — OIDC
+  authorization-code login with JWKS verification creates AdminUser +
+  AdminSession; session tokens authenticate as `sess_...` bearer credentials.
+  SCIM 2.0 endpoints manage users and revoke sessions on deactivation.
+- **Approvals (`routes/policies.py`, `routes/approvals.py`)** — when
+  `require_policy_approval` is enabled, publish creates a pending approval bound
+  to policy+version+sha256; a different admin approves/rejects; publish requires
+  an approved record.
+- **MCP gateway (`mcp.py`, `routes/mcp.py`)** — HTTP JSON-RPC MCP client,
+  registry with encrypted auth tokens, discovery + description scanning,
+  manifest hash pinning/drift detection, guarded sessions, tool-call rails,
+  approvals, and untrusted output scanning.
+- **Encrypted payloads & archives (`archive.py`, `routes/archive.py`)** —
+  optional AES-GCM payload storage with audited reveal and expiry purge; signed
+  JSONL archive creation with checksum/HMAC verification and optional S3 Object
+  Lock upload.
+- **Neural detectors (`detectors/neural.py`)** — optional Prompt Guard 2, Llama
+  Guard, Presidio NER plugins with lazy loading and safe degradation.

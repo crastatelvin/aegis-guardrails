@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, CheckCircle2, FilePlus2, GitCompare, Play, Plus, RotateCcw, Save, Send, ShieldCheck } from "lucide-react";
 import { ApiError, api } from "../lib/api";
+import { useAuth } from "../context/AuthContext";
 import type { EvalResult, PolicyDetail, PolicyVersion } from "../lib/types";
 import {
   ActionBadge,
@@ -26,6 +27,7 @@ import { formatDateTime, shortId } from "../lib/format";
 
 export default function PoliciesPage() {
   const toast = useToast();
+  const { profile } = useAuth();
   const queryClient = useQueryClient();
   const [selectedPolicyId, setSelectedPolicyId] = useState<string>("");
   const [selectedVersionId, setSelectedVersionId] = useState<string>("");
@@ -43,6 +45,12 @@ export default function PoliciesPage() {
   const [error, setError] = useState("");
 
   const policiesQuery = useQuery({ queryKey: ["policies"], queryFn: api.policies });
+  const approvalsQuery = useQuery({
+    queryKey: ["approvals", "pending"],
+    queryFn: () => api.approvals({ status: "pending" }),
+    refetchInterval: 10000,
+  });
+  const pendingPublishApprovals = (approvalsQuery.data || []).filter((item) => item.kind === "policy_publish");
   const policies = policiesQuery.data || [];
 
   useEffect(() => {
@@ -162,11 +170,26 @@ export default function PoliciesPage() {
       await refresh();
       toast.push(`v${selectedVersion.version} published as active policy`, "success");
     } catch (err) {
-      const message = err instanceof ApiError ? err.message : err instanceof Error ? err.message : "Publish failed";
+      let message = err instanceof ApiError ? err.message : err instanceof Error ? err.message : "Publish failed";
+      if (err instanceof ApiError && err.code === "AEG-4096") {
+        message = "Approval requested — a second admin must approve this publish in the approval queue.";
+        void approvalsQuery.refetch();
+      }
       setError(message);
-      toast.push(message, "error");
+      toast.push(message, err instanceof ApiError && err.code === "AEG-4096" ? "info" : "error");
     } finally {
       setBusy("");
+    }
+  };
+
+  const decideApproval = async (approvalId: string, decision: "approve" | "reject") => {
+    try {
+      if (decision === "approve") await api.approveApproval(approvalId);
+      else await api.rejectApproval(approvalId);
+      toast.push(`Publish request ${decision === "approve" ? "approved" : "rejected"}`, "success");
+      await queryClient.invalidateQueries({ queryKey: ["approvals"] });
+    } catch (err) {
+      toast.push(err instanceof Error ? err.message : "Approval action failed", "error");
     }
   };
 
@@ -420,6 +443,37 @@ export default function PoliciesPage() {
                     </div>
                   )}
                 </div>
+              </Card>
+
+              <Card
+                title="Approval queue"
+                description="Four-eyes publish approvals for this tenant"
+                actions={<Badge tone={pendingPublishApprovals.length ? "warning" : "neutral"}>{pendingPublishApprovals.length} pending</Badge>}
+              >
+                {profile?.features?.require_policy_approval && (
+                  <div className="alert info mb-3">
+                    <ShieldCheck size={14} style={{ flexShrink: 0, marginTop: 1 }} />
+                    <span>Four-eyes approval is enabled: publishing a policy draft requires a second admin to approve the request.</span>
+                  </div>
+                )}
+                {pendingPublishApprovals.length === 0 ? (
+                  <div className="text-sm text-faint">No pending publish approvals.</div>
+                ) : (
+                  <div className="flex flex-col gap-2">
+                    {pendingPublishApprovals.map((approval) => (
+                      <div key={approval.id} className="flex items-center justify-between gap-3 flex-wrap" style={{ padding: "9px 10px", border: "1px solid var(--border)", borderRadius: 8 }}>
+                        <div>
+                          <div className="text-sm" style={{ fontWeight: 600 }}>{approval.reason || "Publish approval"}</div>
+                          <div className="mono text-xs text-faint">requested by {approval.requested_by} · {formatDateTime(approval.created_at)}</div>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Button size="sm" variant="primary" onClick={() => void decideApproval(approval.id, "approve")}>Approve</Button>
+                          <Button size="sm" variant="secondary" onClick={() => void decideApproval(approval.id, "reject")}>Reject</Button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </Card>
 
               <Card title="Version history" description="Published versions are immutable and signed">

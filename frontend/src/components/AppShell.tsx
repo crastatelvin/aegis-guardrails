@@ -8,6 +8,7 @@ import {
   KeyRound,
   Layers,
   LogOut,
+  Network,
   Menu,
   Plug,
   Settings,
@@ -45,6 +46,7 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
     label: "Configure",
     items: [
       { to: "/providers", label: "Providers & Models", icon: <Plug size={16} /> },
+      { to: "/mcp", label: "MCP Servers", icon: <Network size={16} /> },
       { to: "/keys", label: "API Keys", icon: <KeyRound size={16} /> },
       { to: "/settings", label: "Settings", icon: <Settings size={16} /> },
     ],
@@ -58,6 +60,7 @@ const TITLES: Record<string, string> = {
   "/policies": "Policies",
   "/detectors": "Detectors",
   "/providers": "Providers & Models",
+  "/mcp": "MCP Servers",
   "/keys": "API Keys",
   "/settings": "Settings",
 };

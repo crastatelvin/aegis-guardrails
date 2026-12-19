@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle, CheckCircle2, Download, RefreshCw, Search, ShieldCheck, XCircle } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Download, Lock, RefreshCw, Search, ShieldCheck, XCircle } from "lucide-react";
 import { api } from "../lib/api";
 import type { AuditEvent } from "../lib/types";
 import {
@@ -33,6 +33,8 @@ export default function AuditPage() {
   const [autoRefresh, setAutoRefresh] = useState(true);
   const [verifying, setVerifying] = useState(false);
   const [verifyResult, setVerifyResult] = useState<{ valid: boolean; checked: number; broken_at: string | null; reason: string } | null>(null);
+  const [revealed, setRevealed] = useState<{ audit_id: string; input: string; output: string; expires_at: string | null; legal_hold: boolean } | null>(null);
+  const [revealing, setRevealing] = useState(false);
   const limit = 25;
 
   const query = useQuery({
@@ -188,7 +190,7 @@ export default function AuditPage() {
           rows={rows}
           loading={query.isLoading}
           rowKey={(row) => row.id}
-          onRowClick={(row) => setSelected(row)}
+          onRowClick={(row) => { setSelected(row); setRevealed(null); }}
           empty={<EmptyState title="No audit events match" description="Adjust filters or send traffic through the Playground." action={<Button variant="secondary" size="sm" onClick={resetFilters}>Clear filters</Button>} />}
         />
 
@@ -203,7 +205,7 @@ export default function AuditPage() {
 
       <Drawer
         open={Boolean(selected)}
-        onClose={() => setSelected(null)}
+        onClose={() => { setSelected(null); setRevealed(null); }}
         title="Decision detail"
         headerExtra={detail && <ActionBadge action={detail.action} />}
       >
@@ -226,6 +228,47 @@ export default function AuditPage() {
               <div>
                 <div className="field-label mb-2">Output preview</div>
                 <div className="output-box" style={{ maxHeight: 160 }}>{detail.output_preview}</div>
+              </div>
+            )}
+
+            {Boolean(detail.metadata?.payload_stored) && (
+              <div>
+                <div className="field-label mb-2">Encrypted payload store</div>
+                {revealed ? (
+                  <div className="flex flex-col gap-2">
+                    <div>
+                      <div className="text-xs text-faint mb-1">Input</div>
+                      <div className="output-box">{revealed.input || "—"}</div>
+                    </div>
+                    {revealed.output && (
+                      <div>
+                        <div className="text-xs text-faint mb-1">Output</div>
+                        <div className="output-box">{revealed.output}</div>
+                      </div>
+                    )}
+                    <div className="text-xs text-faint">Expires: {revealed.expires_at ? formatDateTime(revealed.expires_at) : "—"} · access is recorded in admin audit</div>
+                  </div>
+                ) : (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    icon={<Lock size={13} />}
+                    loading={revealing}
+                    onClick={async () => {
+                      if (!detail) return;
+                      setRevealing(true);
+                      try {
+                        setRevealed(await api.revealPayload(detail.id));
+                      } catch (err) {
+                        toast.push(err instanceof Error ? err.message : "Unable to reveal payload", "error");
+                      } finally {
+                        setRevealing(false);
+                      }
+                    }}
+                  >
+                    Reveal encrypted payload
+                  </Button>
+                )}
               </div>
             )}
 

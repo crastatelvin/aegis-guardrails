@@ -26,16 +26,36 @@ protected by admin-scoped API keys.
 | Headers | `X-Aegis-*` decision headers, response timing; Streamlit-free custom frontend |
 | Frontend | API key stored in localStorage by explicit user action; no secrets embedded in bundle; no `dangerouslySetInnerHTML` |
 
-## Not yet implemented (hardening backlog)
+## Additional controls added in v2
 
-- SSO/OIDC/SCIM and RBAC roles beyond API key scopes for admin plane
-- Four-eyes approval workflow for policy publication (`AEGIS_REQUIRE_POLICY_APPROVAL` reserved)
-- mTLS between gateway and provider/model servers
-- Encrypted full-payload store UI / legal hold (schema support exists in `audit_payloads`)
-- Redis-backed distributed cache; current decisions are uncached
-- Circuit breaker for block-rate false-positive DoS (policy design documented)
-- Multi-region replication, WORM audit export, managed KMS integration
-- Malware scanning for uploaded files; file ingestion endpoint is not exposed yet
+- **OIDC SSO**: authorization-code flow with state + nonce, discovery document,
+  JWKS-verified ID tokens, email allowlist option, revocable opaque admin
+  sessions (`sess_...`, HMAC-hashed at rest).
+- **SCIM 2.0**: bearer-token protected user CRUD, deactivation revokes active
+  sessions, admin audit entries for provisioning actions.
+- **Four-eyes policy publish approval**: optional second-admin approval bound to
+  the exact policy version content hash; self-approval blocked.
+- **Encrypted payload store**: AES-GCM at rest with tenant-derived keys, off by
+  default, tenant opt-in, expiry + purge, audited reveal endpoint.
+- **Decision cache**: tenant/app/policy/detector/config-scoped keys; never
+  caches session or canary-bearing requests; Redis optional with memory fallback.
+- **Block-rate circuit breaker**: per-tenant sliding window; downgrades blocking
+  to log-only when a false-positive spike is detected; admin status/reset and
+  admin audit entry.
+- **MCP manifest pinning**: SHA-256 manifest hashes, drift detection, risky tool
+  description flagging, tool allowlists, untrusted output scanning, approvals.
+- **Signed WORM audit archives**: JSONL + signed manifest, read-only files,
+  checksum and HMAC verification, optional S3 Object Lock upload.
+- **Admin audit trail** for privileged actions (payload reveal, breaker/cache
+  resets, MCP changes, SCIM provisioning, approval decisions).
+
+## Residual hardening backlog
+
+- mTLS between gateway and provider/model/MCP servers
+- Multi-region replication, external managed KMS/Vault integrations
+- Malware scanning and sandboxed document ingestion
+- Per-tool/agent capability tokens and sandboxed tool execution runtime
+- Distributed breaker state and shared decision cache metrics across pods
 
 ## Operational recommendations
 
