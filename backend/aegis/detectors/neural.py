@@ -54,9 +54,8 @@ class PromptGuardDetector(Detector):
         return tokenizer, model
 
     def _score_chunk(self, text: str, model_name: str) -> float:
-        import torch
-
         tokenizer, model = self._load(model_name)
+        import torch
         inputs = tokenizer(text, return_tensors="pt", truncation=True, max_length=512)
         with torch.no_grad():
             logits = model(**inputs).logits[0]
@@ -133,9 +132,8 @@ class LlamaGuardDetector(Detector):
         return tokenizer, model
 
     def _classify(self, text: str, model_name: str) -> tuple[bool, list[str]]:
-        import torch
-
         tokenizer, model = self._load(model_name)
+        import torch
         messages = [{"role": "user", "content": text}]
         prompt = tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
         inputs = tokenizer(prompt, return_tensors="pt", truncation=True, max_length=4096)

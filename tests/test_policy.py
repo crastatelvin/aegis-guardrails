@@ -70,7 +70,7 @@ def _findings_for(text: str, rail: Rail = Rail.INPUT):
     ctx = DetectorContext(text=text, normalized=normalize_input(text), rail=rail)
     findings: list[Finding] = []
     for detector in all_detectors():
-        if rail in detector.stages:
+        if detector.default_enabled and rail in detector.stages:
             findings.extend(asyncio.run(detector.analyze(ctx)))
     return findings
 
