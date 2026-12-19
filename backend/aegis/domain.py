@@ -61,6 +61,7 @@ class Rail(StrEnum):
     RETRIEVAL = "retrieval"
     DIALOG = "dialog"
     EXECUTION = "execution"
+    TOOL = "tool"
     OUTPUT = "output"
 
 

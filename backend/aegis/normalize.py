@@ -58,7 +58,6 @@ HOMOGLYPHS = str.maketrans(
         "τ": "t",
         "υ": "u",
         "χ": "x",
-        "А": "a",
         "В": "b",
         "Е": "e",
         "К": "k",
@@ -182,7 +181,7 @@ def decode_shadows(
     frontier: list[str] = [text]
     max_chars = min(max_text_chars, max(1_000, len(text) * max_expansion_factor))
 
-    for depth in range(max_depth):
+    for _depth in range(max_depth):
         next_frontier: list[str] = []
         for source in frontier:
             candidates: list[tuple[str, str]] = []
