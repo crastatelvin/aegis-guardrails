@@ -89,6 +89,8 @@ class GuardrailEngine:
             setting = policy_detectors.get(detector.id)
             if setting is not None and not setting.enabled:
                 continue
+            if setting is None and not detector.default_enabled:
+                continue
             if detectors_enabled is not None and detectors_enabled.get(detector.id) is False:
                 continue
             config: dict[str, Any] = {}

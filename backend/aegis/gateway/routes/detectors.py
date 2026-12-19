@@ -33,7 +33,7 @@ async def list_detectors(
     for detector in all_detectors():
         manifest = detector.manifest()
         override = overrides.get(detector.id)
-        manifest["enabled"] = override.enabled if override else True
+        manifest["enabled"] = override.enabled if override else detector.default_enabled
         manifest["config"] = override.config if override else {}
         manifest["tenant_override"] = override is not None
         result.append(manifest)

@@ -33,6 +33,9 @@ detectors:
   grounding_heuristic: {enabled: true, config: {overlap_threshold: 0.35}}
   code_safety: {enabled: true, config: {}}
   topic_policy: {enabled: true, config: {}}
+  prompt_guard: {enabled: false, config: {model_name: meta-llama/Llama-Prompt-Guard-2-22M, threshold: 0.8}}
+  llama_guard: {enabled: false, config: {model_name: meta-llama/Llama-Guard-3-8B}}
+  pii_ner: {enabled: false, config: {entities: [PERSON, LOCATION, ORGANIZATION, NRP]}}
 rails:
   input:
     - id: block_secrets

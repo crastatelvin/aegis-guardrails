@@ -34,6 +34,7 @@ class Detector(ABC):
     cost_class: ClassVar[str] = "free"
     latency_budget_ms: ClassVar[int] = 100
     supports_streaming: ClassVar[bool] = True
+    default_enabled: ClassVar[bool] = True
 
     @abstractmethod
     async def analyze(self, ctx: DetectorContext, config: dict[str, Any] | None = None) -> list[Finding]:
@@ -76,7 +77,8 @@ class Detector(ABC):
             "cost_class": self.cost_class,
             "latency_budget_ms": self.latency_budget_ms,
             "supports_streaming": self.supports_streaming,
-            "enabled": True,
+            "default_enabled": self.default_enabled,
+            "enabled": self.default_enabled,
         }
 
 

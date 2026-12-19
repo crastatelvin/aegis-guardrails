@@ -21,6 +21,7 @@ from .content import (
     UrlEgressDetector,
 )
 from .injection import InjectionLexicalDetector, InjectionSemanticDetector
+from .neural import LlamaGuardDetector, PresidioNERDetector, PromptGuardDetector
 from .pii import PIIDetector
 from .secrets import SecretsDetector
 
@@ -36,6 +37,9 @@ _BUILTINS: list[Detector] = [
     GroundingDetector(),
     CodeSafetyDetector(),
     TopicPolicyDetector(),
+    PromptGuardDetector(),
+    LlamaGuardDetector(),
+    PresidioNERDetector(),
 ]
 
 for _detector in _BUILTINS:
