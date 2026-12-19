@@ -30,6 +30,9 @@ async def get_settings_endpoint(
     app = await session.get(App, auth.app_id)
     if tenant is None:
         raise HTTPException(status_code=404, detail={"code": "AEG-4043", "message": "Tenant not found"})
+    from ...config import get_settings as _get_settings
+
+    runtime = _get_settings()
     return {
         "tenant": {
             "id": tenant.id,
@@ -38,6 +41,14 @@ async def get_settings_endpoint(
             "settings": tenant.settings or {},
         },
         "app": {"id": app.id, "name": app.name, "env": app.env} if app else None,
+        "features": {
+            "require_policy_approval": runtime.require_policy_approval,
+            "oidc_enabled": bool(runtime.oidc_enabled),
+            "scim_enabled": bool(runtime.scim_token),
+            "payload_store_enabled": runtime.payload_store_enabled,
+            "cache_enabled": runtime.cache_enabled,
+            "breaker_enabled": runtime.breaker_enabled,
+        },
     }
 
 

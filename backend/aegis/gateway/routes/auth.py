@@ -28,6 +28,15 @@ async def _profile(auth: AuthContext, session: AsyncSession) -> dict:
         "app": {"id": app.id, "name": app.name, "env": app.env} if app else None,
         "version": settings.version,
         "runtime_env": settings.env,
+        "auth_method": auth.auth_method,
+        "features": {
+            "require_policy_approval": settings.require_policy_approval,
+            "oidc_enabled": bool(settings.oidc_enabled),
+            "scim_enabled": bool(settings.scim_token),
+            "payload_store_enabled": settings.payload_store_enabled,
+            "cache_enabled": settings.cache_enabled,
+            "breaker_enabled": settings.breaker_enabled,
+        },
     }
 
 

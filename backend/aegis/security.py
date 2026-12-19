@@ -69,3 +69,13 @@ def mask_secret(value: str | None) -> str | None:
 
 def new_canary() -> str:
     return f"AEGIS-CANARY-{secrets.token_hex(8)}"
+
+
+def generate_session_token() -> str:
+    """Opaque console session token issued after OIDC login."""
+    return "sess_" + secrets.token_urlsafe(32)
+
+
+def hash_session_token(token: str) -> str:
+    pepper = get_settings().secret_key.encode("utf-8")
+    return hmac.new(pepper, token.encode("utf-8"), hashlib.sha256).hexdigest()

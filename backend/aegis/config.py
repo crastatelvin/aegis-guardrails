@@ -84,6 +84,7 @@ class Settings(BaseSettings):
     oidc_client_secret: str | None = None
     oidc_redirect_uri: str | None = None
     oidc_admin_emails: str = ""
+    oidc_frontend_redirect: str = "/"
     scim_token: str | None = None
     policy_reload_seconds: int = 5
     request_timeout_seconds: float = 60.0

@@ -12,7 +12,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from ..audit import append_event
 from ..config import get_settings
 from ..db import (
+    AdminSession,
+    AdminUser,
     ApiKey,
+    App,
     AuditEvent,
     Policy,
     PolicyVersion,
@@ -21,7 +24,7 @@ from ..db import (
 from ..domain import Decision
 from ..gateway.events import broadcast_event
 from ..policy import CompiledPolicy, default_policy, parse_policy
-from ..security import key_prefix_from, verify_api_key
+from ..security import hash_session_token, key_prefix_from, verify_api_key
 
 
 @dataclass
@@ -32,6 +35,7 @@ class AuthContext:
     name: str
     scopes: list[str]
     env: str
+    auth_method: str = "api_key"
 
     @property
     def is_admin(self) -> bool:
@@ -51,6 +55,33 @@ async def authenticate_raw(session: AsyncSession, raw_key: str | None) -> AuthCo
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail={"code": "AEG-4001", "message": "Missing API key. Provide Authorization: Bearer <key> or X-API-Key."},
+        )
+    if raw_key.startswith("sess_"):
+        token_hash = hash_session_token(raw_key)
+        session_row = (
+            await session.execute(select(AdminSession).where(AdminSession.token_hash == token_hash))
+        ).scalar_one_or_none()
+        if session_row is None or session_row.revoked_at is not None:
+            raise HTTPException(status_code=401, detail={"code": "AEG-4002", "message": "Invalid or revoked session."})
+        expires = session_row.expires_at if session_row.expires_at.tzinfo else session_row.expires_at.replace(tzinfo=UTC)
+        if expires < datetime.now(UTC):
+            raise HTTPException(status_code=401, detail={"code": "AEG-4004", "message": "Session expired."})
+        user = await session.get(AdminUser, session_row.user_id)
+        if user is None or not user.active:
+            raise HTTPException(status_code=401, detail={"code": "AEG-4003", "message": "User account is inactive."})
+        app_row = (
+            await session.execute(select(App).where(App.tenant_id == user.tenant_id).order_by(App.created_at.asc()).limit(1))
+        ).scalar_one_or_none()
+        roles = list(user.roles or [])
+        scopes = ["*"] if ("admin" in roles or "*" in roles) else ["audit:read", "policies:read", "detectors:read", "models:read", "settings:read"]
+        return AuthContext(
+            key_id=session_row.id,
+            tenant_id=user.tenant_id,
+            app_id=app_row.id if app_row else "app_default",
+            name=user.username,
+            scopes=scopes,
+            env="sso",
+            auth_method="session",
         )
     prefix = key_prefix_from(raw_key)
     if not prefix:

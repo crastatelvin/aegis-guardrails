@@ -19,7 +19,7 @@ from ..config import get_settings
 from ..db import get_session, reset_engine
 from ..rate_limit import get_rate_limiter, reset_rate_limiter
 from .events import hub
-from .routes import audit, chat, detectors, keys, operations, policies, providers, rails, system, ws
+from .routes import audit, chat, detectors, keys, operations, policies, providers, rails, scim, sso, system, ws
 from .routes import auth as auth_routes
 from .routes import settings as settings_routes
 from .seed import init_app_data
@@ -131,6 +131,12 @@ def create_app() -> FastAPI:
             error = {"code": "AEG-4000", "message": str(detail), "request_id": getattr(request.state, "request_id", None)}
         return JSONResponse(status_code=exc.status_code, content={"error": error}, headers=exc.headers or {})
 
+    from .routes.scim import ScimError, scim_error_response
+
+    @app.exception_handler(ScimError)
+    async def scim_error_handler(request: Request, exc: ScimError):
+        return scim_error_response(exc)
+
     @app.exception_handler(RequestValidationError)
     async def validation_exception_handler(request: Request, exc: RequestValidationError):
         issues = []
@@ -174,6 +180,8 @@ def create_app() -> FastAPI:
     app.include_router(settings_routes.router)
     app.include_router(ws.router)
     app.include_router(operations.router)
+    app.include_router(sso.router)
+    app.include_router(scim.router)
 
     @app.get("/", include_in_schema=False)
     async def root() -> dict:
