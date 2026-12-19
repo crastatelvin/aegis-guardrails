@@ -6,11 +6,33 @@
 
 ### Production AI Prompt & Response Security Engine
 
-[![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.115%2B-009688?style=flat-square&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
-[![React](https://img.shields.io/badge/React-18%2B-61DAFB?style=flat-square&logo=react&logoColor=black)](https://react.dev/)
-[![Tests](https://img.shields.io/badge/tests-67%20passing-22c55e?style=flat-square)](#testing)
-
+<a href="https://www.python.org/"><img src="https://img.badges.sh/Python-3.12-3776AB?logo=python&logoColor=fff&style=for-the-badge&font=Space+Grotesk&labelColor=111827" alt="Python 3.12"/></a>
+<a href="https://fastapi.tiangolo.com/"><img src="https://img.badges.sh/FastAPI-0.168-009688?logo=fastapi&logoColor=fff&style=for-the-badge&font=Space+Grotesk&labelColor=111827" alt="FastAPI 0.168"/></a>
+<a href="https://docs.pydantic.dev/"><img src="https://img.badges.sh/Pydantic-2.14-E92063?logo=pydantic&logoColor=fff&style=for-the-badge&font=Space+Grotesk&labelColor=111827" alt="Pydantic 2.14"/></a>
+<a href="https://www.sqlalchemy.org/"><img src="https://img.badges.sh/SQLAlchemy-2.1-D71F00?logo=sqlalchemy&logoColor=fff&style=for-the-badge&font=Space+Grotesk&labelColor=111827" alt="SQLAlchemy 2.1"/></a>
+<a href="https://www.postgresql.org/"><img src="https://img.badges.sh/PostgreSQL-16-4169E1?logo=postgresql&logoColor=fff&style=for-the-badge&font=Space+Grotesk&labelColor=111827" alt="PostgreSQL 16"/></a>
+<a href="https://redis.io/"><img src="https://img.badges.sh/Redis-7-DC382D?logo=redis&logoColor=fff&style=for-the-badge&font=Space+Grotesk&labelColor=111827" alt="Redis 7"/></a>
+<br/>
+<a href="https://react.dev/"><img src="https://img.badges.sh/React-19.3-149ECA?logo=react&logoColor=fff&style=for-the-badge&font=Space+Grotesk&labelColor=111827" alt="React 19.3"/></a>
+<a href="https://www.typescriptlang.org/"><img src="https://img.badges.sh/TypeScript-7.0-3178C6?logo=typescript&logoColor=fff&style=for-the-badge&font=Space+Grotesk&labelColor=111827" alt="TypeScript 7.0"/></a>
+<a href="https://vite.dev/"><img src="https://img.badges.sh/Vite-8.4-646CFF?logo=vite&logoColor=fff&style=for-the-badge&font=Space+Grotesk&labelColor=111827" alt="Vite 8.4"/></a>
+<a href="https://tanstack.com/query"><img src="https://img.badges.sh/TanStack%20Query-5.108-FF4154?logo=reactquery&logoColor=fff&style=for-the-badge&font=Space+Grotesk&labelColor=111827" alt="TanStack Query 5.108"/></a>
+<a href="https://recharts.org/"><img src="https://img.badges.sh/Recharts-3.11-8884D8?logo=lucide%3Achart-line&logoColor=fff&style=for-the-badge&font=Space+Grotesk&labelColor=111827" alt="Recharts 3.11"/></a>
+<br/>
+<a href="#llm-providers"><img src="https://img.badges.sh/LLM%20Providers-Local%20%2B%20Cloud-4C8DFF?logo=ollama&logoColor=fff&style=for-the-badge&font=Space+Grotesk&labelColor=111827" alt="LLM Providers: Local + Cloud"/></a>
+<a href="https://openai.com/"><img src="https://img.badges.sh/OpenAI-Ready-412991?logo=openai&logoColor=fff&style=for-the-badge&font=Space+Grotesk&labelColor=111827" alt="OpenAI Ready"/></a>
+<a href="https://www.anthropic.com/"><img src="https://img.badges.sh/Anthropic-Ready-D97757?logo=anthropic&logoColor=fff&style=for-the-badge&font=Space+Grotesk&labelColor=111827" alt="Anthropic Ready"/></a>
+<a href="https://deepmind.google/models/gemini/"><img src="https://img.badges.sh/Gemini-Ready-4285F4?logo=googlegemini&logoColor=fff&style=for-the-badge&font=Space+Grotesk&labelColor=111827" alt="Gemini Ready"/></a>
+<a href="https://ollama.com/"><img src="https://img.badges.sh/Ollama-Local-1F2937?logo=ollama&logoColor=fff&style=for-the-badge&font=Space+Grotesk&labelColor=111827" alt="Ollama Local"/></a>
+<a href="#api-overview"><img src="https://img.badges.sh/MCP-Manifest%20Pinned-6D28D9?logo=modelcontextprotocol&logoColor=fff&style=for-the-badge&font=Space+Grotesk&labelColor=111827" alt="MCP Manifest Pinned"/></a>
+<br/>
+<a href="deploy/Dockerfile.frontend"><img src="https://img.badges.sh/Docker-Ready-2496ED?logo=docker&logoColor=fff&style=for-the-badge&font=Space+Grotesk&labelColor=111827" alt="Docker Ready"/></a>
+<a href="deploy/helm/aegis"><img src="https://img.badges.sh/Kubernetes-Ready-326CE5?logo=kubernetes&logoColor=fff&style=for-the-badge&font=Space+Grotesk&labelColor=111827" alt="Kubernetes Ready"/></a>
+<a href="deploy/helm/aegis"><img src="https://img.badges.sh/Helm-3-0F1689?logo=helm&logoColor=fff&style=for-the-badge&font=Space+Grotesk&labelColor=111827" alt="Helm 3"/></a>
+<a href=".github/workflows/ci.yml"><img src="https://img.badges.sh/CI-Passing-2088FF?logo=githubactions&logoColor=fff&style=for-the-badge&font=Space+Grotesk&labelColor=111827" alt="CI Passing"/></a>
+<a href="#evaluation-and-testing"><img src="https://img.badges.sh/Tests-103%20backend%20%2B%205%20frontend-22C55E?logo=vitest&logoColor=fff&style=for-the-badge&font=Space+Grotesk&labelColor=111827" alt="Tests: 103 backend + 5 frontend"/></a>
+<a href="#evaluation-and-testing"><img src="https://img.badges.sh/Eval%20Gates-All%20Passing-16A34A?logo=lucide%3Ashield-check&logoColor=fff&style=for-the-badge&font=Space+Grotesk&labelColor=111827" alt="Eval Gates: All Passing"/></a>
+<a href="LICENSE"><img src="https://img.badges.sh/License-Apache%202.0-4C8DFF?logo=apache&logoColor=fff&style=for-the-badge&font=Space+Grotesk&labelColor=111827" alt="License: Apache 2.0"/></a>
 </div>
 
 ---
@@ -46,6 +68,27 @@ It ships with:
   Prompt Guard 2, Llama Guard 3/4, and Presidio NER detectors (disabled by
   default, lazily loaded, degrade safely).
 - **Evaluation harness** (`aegis eval run`) with gates that run in CI.
+
+## Application Preview
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/console-overview.png" alt="AEGIS Console overview"/><br/><sub><b>Overview</b> — KPIs, live decision feed, threat distribution, traffic and radar charts</sub></td>
+    <td width="50%"><img src="docs/screenshots/console-playground.png" alt="AEGIS Playground"/><br/><sub><b>Playground</b> — run input/output rails or full guarded completions with finding-level inspection</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/console-policies.png" alt="AEGIS Policies editor"/><br/><sub><b>Policies</b> — versioned YAML editor, lint/simulate/publish and diff</sub></td>
+    <td><img src="docs/screenshots/console-approvals.png" alt="AEGIS Approval queue"/><br/><sub><b>Approval queue</b> — four-eyes publish approvals plus tool/MCP approval requests</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/console-audit.png" alt="AEGIS Live Audit"/><br/><sub><b>Live Audit</b> — filterable decisions, hash-chain verification, exports and audited payload reveal</sub></td>
+    <td><img src="docs/screenshots/console-mcp.png" alt="AEGIS MCP Servers"/><br/><sub><b>MCP Servers</b> — manifest pinning, drift detection, tool description scanning and guarded sessions</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/console-providers.png" alt="AEGIS Providers and Models"/><br/><sub><b>Providers &amp; Models</b> — local and cloud LLM providers with encrypted credentials</sub></td>
+    <td><img src="docs/screenshots/console-settings.png" alt="AEGIS Settings and Operations"/><br/><sub><b>Security &amp; Operations</b> — breaker, cache, audit chain verification and signed WORM archives</sub></td>
+  </tr>
+</table>
 
 ## Client SDKs
 
