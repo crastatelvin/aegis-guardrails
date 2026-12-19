@@ -246,6 +246,7 @@ async def test_keys_lifecycle(client):
 
 
 async def test_audit_events_verify_export_stats(client):
+    await client.post("/v1/rails/input", json={"prompt": "audit smoke test prompt"})
     r = await client.get("/v1/audit/events", params={"limit": 10})
     assert r.status_code == 200
     data = r.json()

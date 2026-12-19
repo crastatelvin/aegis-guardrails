@@ -289,7 +289,7 @@ async def aggregate_stats(session: AsyncSession, tenant_id: str, hours: int = 24
         total_latency = float((event.latency_ms or {}).get("total", 0.0))
         if total_latency > 0:
             latencies.append(total_latency)
-        hour_key = event.ts.strftime("%Y-%m-%dT%H:00:00Z")
+        hour_key = event.ts.strftime("%Y-%m-%dT%H:00:00Z") if hours <= 48 else event.ts.strftime("%Y-%m-%dT00:00:00Z")
         bucket = by_hour.setdefault(
             hour_key,
             {"hour": hour_key, "requests": 0, "threats": 0, "blocked": 0, "latency_sum": 0.0, "latency_max": 0.0},
@@ -301,6 +301,22 @@ async def aggregate_stats(session: AsyncSession, tenant_id: str, hours: int = 24
             bucket["blocked"] += 1
         bucket["latency_sum"] += total_latency
         bucket["latency_max"] = max(bucket["latency_max"], total_latency)
+
+    if hours <= 48:
+        for offset in range(hours, -1, -1):
+            key = (datetime.now(UTC) - timedelta(hours=offset)).strftime("%Y-%m-%dT%H:00:00Z")
+            by_hour.setdefault(
+                key,
+                {"hour": key, "requests": 0, "threats": 0, "blocked": 0, "latency_sum": 0.0, "latency_max": 0.0},
+            )
+    else:
+        days = min(hours // 24 + 1, 31)
+        for offset in range(days, -1, -1):
+            key = (datetime.now(UTC) - timedelta(days=offset)).strftime("%Y-%m-%dT00:00:00Z")
+            by_hour.setdefault(
+                key,
+                {"hour": key, "requests": 0, "threats": 0, "blocked": 0, "latency_sum": 0.0, "latency_max": 0.0},
+            )
 
     total = max(stats.total_requests, 1)
     stats.block_rate = round(stats.blocked / total * 100, 1)
