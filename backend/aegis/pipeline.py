@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
 import time
 from typing import Any
 
+from .cache import build_decision_cache_key, get_decision_cache
 from .config import Settings, get_settings
 from .detectors import DetectorContext, detectors_for_rail, get_detector
 from .domain import (
@@ -95,6 +97,51 @@ class GuardrailEngine:
                 config.update(detector_config_overrides[detector.id])
             runs.append((detector.id, config))
 
+        detector_signature = hashlib.sha256(
+            json.dumps([[det_id, config] for det_id, config in runs], sort_keys=True, default=str).encode()
+        ).hexdigest()
+        cache_key: str | None = None
+        cache_enabled = (
+            settings.cache_enabled
+            and mode == "enforce"
+            and rail in {Rail.INPUT, Rail.OUTPUT}
+            and len(text) <= 16_000
+            and not any((extra or {}).get(k) for k in ("session_id", "canary"))
+        )
+        if cache_enabled:
+            cache_key = build_decision_cache_key(
+                tenant_id=tenant_id,
+                app_id=app_id,
+                rail=str(rail),
+                text=text,
+                policy_sha256=policy.sha256,
+                detector_signature=detector_signature,
+                mode=mode,
+                schema=schema,
+                system_prompt=system_prompt,
+                context_text=context_text,
+                trust=str(trust),
+                source=str(source),
+            )
+            cached = await get_decision_cache().get(cache_key)
+            if cached:
+                try:
+                    from .domain import new_id
+
+                    restored = Decision.model_validate_json(cached)
+                    restored.request_id = new_id("req")
+                    restored.trace_id = new_id("trc")
+                    restored.timestamp = Decision().timestamp
+                    restored.audit_id = None
+                    restored.latency_ms = {
+                        "total": round((time.perf_counter() - started) * 1000, 2),
+                        "cache": "hit",
+                    }
+                    restored.metadata["cache_hit"] = True
+                    return restored
+                except Exception:  # noqa: BLE001
+                    pass
+
         findings, detector_latencies, degraded_detectors = await self._run_detectors(runs, ctx)
 
         eval_result = evaluate(
@@ -167,6 +214,11 @@ class GuardrailEngine:
         decision.metadata["segments"] = len(normalized.segments)
         decision.metadata["policy_name"] = policy.name
         decision.metadata["mode"] = mode
+        if cache_key is not None and decision.action in {Action.ALLOW, Action.FLAG, Action.BLOCK, Action.REDACT, Action.REPLACE}:
+            try:
+                await get_decision_cache().set(cache_key, decision.model_dump_json())
+            except Exception:  # noqa: BLE001
+                pass
         return decision
 
     async def _run_detectors(
