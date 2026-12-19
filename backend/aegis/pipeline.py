@@ -8,6 +8,7 @@ import json
 import time
 from typing import Any
 
+from .breaker import get_breaker
 from .cache import build_decision_cache_key, get_decision_cache
 from .config import Settings, get_settings
 from .detectors import DetectorContext, detectors_for_rail, get_detector
@@ -178,6 +179,19 @@ class GuardrailEngine:
             )
 
         original_action = decision.action
+        block_like = {Action.BLOCK, Action.REQUIRE_APPROVAL, Action.TERMINATE_SESSION}
+        if mode == "enforce" and rail in {Rail.INPUT, Rail.OUTPUT, Rail.EXECUTION} and (extra or {}).get("breaker", True) is not False:
+            breaker_result = await get_breaker().record_and_check(tenant_id, decision.action in block_like)
+            decision.metadata["breaker"] = {
+                "tripped": breaker_result.tripped,
+                "block_ratio": breaker_result.block_ratio,
+                "requests_in_window": breaker_result.requests_in_window,
+            }
+            if breaker_result.tripped and decision.action in block_like:
+                decision.metadata["breaker_override"] = str(decision.action)
+                decision.action = Action.FLAG
+                decision.reason = f"[breaker open: {breaker_result.reason}] {decision.reason}"
+                original_action = Action.FLAG
         if mode in {"log_only", "shadow"}:
             decision.metadata["shadow_action"] = str(original_action)
             decision.metadata["shadow_risk_score"] = decision.risk_score
@@ -186,19 +200,19 @@ class GuardrailEngine:
             decision.reason = f"[{mode}] would {original_action}: {decision.reason}"
             decision.transformed = {}
         else:
-            if eval_result.action == Action.REDACT and eval_result.redacted_text is not None:
+            if decision.action == Action.REDACT and eval_result.redacted_text is not None:
                 decision.transformed["redacted_text"] = eval_result.redacted_text
                 if rail == Rail.INPUT:
                     decision.transformed["prompt"] = eval_result.redacted_text
                 elif rail == Rail.OUTPUT:
                     decision.transformed["clean_response"] = eval_result.redacted_text
-            elif eval_result.action == Action.REPLACE and eval_result.replacement:
+            elif decision.action == Action.REPLACE and eval_result.replacement:
                 decision.transformed["replacement"] = eval_result.replacement
                 if rail == Rail.OUTPUT:
                     decision.transformed["clean_response"] = eval_result.replacement
                 elif rail == Rail.INPUT:
                     decision.transformed["prompt"] = eval_result.replacement
-            elif eval_result.action == Action.BLOCK:
+            elif decision.action == Action.BLOCK:
                 decision.transformed["refusal"] = policy.doc.defaults.refusal_message
 
         if rail == Rail.INPUT:
