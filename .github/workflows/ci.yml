@@ -13,6 +13,7 @@ jobs:
       - uses: astral-sh/setup-uv@v4
         with:
           python-version: "3.12"
+      - run: uv lock --check
       - run: uv sync --frozen
       - run: uv run ruff check backend tests
       - run: uv run pytest -q
@@ -33,3 +34,4 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
       - run: npm run build
+      - run: npm test

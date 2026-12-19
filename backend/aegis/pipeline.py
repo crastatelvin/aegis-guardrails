@@ -182,7 +182,7 @@ class GuardrailEngine:
 
         original_action = decision.action
         block_like = {Action.BLOCK, Action.REQUIRE_APPROVAL, Action.TERMINATE_SESSION}
-        if mode == "enforce" and rail in {Rail.INPUT, Rail.OUTPUT, Rail.EXECUTION} and (extra or {}).get("breaker", True) is not False:
+        if mode == "enforce" and rail in {Rail.INPUT, Rail.OUTPUT} and (extra or {}).get("breaker", True) is not False:
             breaker_result = await get_breaker().record_and_check(tenant_id, decision.action in block_like)
             decision.metadata["breaker"] = {
                 "tripped": breaker_result.tripped,
@@ -230,7 +230,12 @@ class GuardrailEngine:
         decision.metadata["segments"] = len(normalized.segments)
         decision.metadata["policy_name"] = policy.name
         decision.metadata["mode"] = mode
-        if cache_key is not None and decision.action in {Action.ALLOW, Action.FLAG, Action.BLOCK, Action.REDACT, Action.REPLACE}:
+        if (
+            cache_key is not None
+            and not decision.degraded
+            and not decision.metadata.get("breaker_override")
+            and decision.action in {Action.ALLOW, Action.FLAG, Action.REDACT, Action.REPLACE}
+        ):
             try:
                 await get_decision_cache().set(cache_key, decision.model_dump_json())
             except Exception:  # noqa: BLE001
@@ -367,7 +372,7 @@ class GuardrailEngine:
             app_id=app_id,
             policy=policy,
             mode=mode,
-            extra={"tool_name": tool_name, "provenance": provenance or []},
+            extra={"tool_name": tool_name, "provenance": provenance or [], "breaker": False},
         )
         if allowed_tools is not None and tool_name not in allowed_tools:
             finding = Finding(

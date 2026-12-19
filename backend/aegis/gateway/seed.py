@@ -103,6 +103,8 @@ async def seed_defaults(session: AsyncSession) -> None:
         ("openrouter", "OPENROUTER_API_KEY", "OPENROUTER_BASE_URL", "OPENROUTER_MODEL", "openai/gpt-4o-mini"),
         ("together", "TOGETHER_API_KEY", "TOGETHER_BASE_URL", "TOGETHER_MODEL", None),
         ("xai", "XAI_API_KEY", "XAI_BASE_URL", "XAI_MODEL", "grok-2-latest"),
+        ("fireworks", "FIREWORKS_API_KEY", "FIREWORKS_BASE_URL", "FIREWORKS_MODEL", "accounts/fireworks/models/llama-v3p1-8b-instruct"),
+        ("perplexity", "PERPLEXITY_API_KEY", "PERPLEXITY_BASE_URL", "PERPLEXITY_MODEL", "sonar"),
     ]
     existing_providers = (await session.execute(select(Provider).where(Provider.tenant_id == TENANT_ID))).scalars().all()
     existing_names = {p.name for p in existing_providers}

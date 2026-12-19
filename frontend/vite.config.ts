@@ -1,4 +1,4 @@
-import { defineConfig } from "vite";
+import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
 
 export default defineConfig({
@@ -15,7 +15,13 @@ export default defineConfig({
       "/healthz": "http://127.0.0.1:8000",
       "/readyz": "http://127.0.0.1:8000",
       "/metrics": "http://127.0.0.1:8000",
+      "/scim": "http://127.0.0.1:8000",
     },
+  },
+  test: {
+    environment: "jsdom",
+    setupFiles: "./src/test/setup.ts",
+    css: false,
   },
   build: {
     outDir: "dist",

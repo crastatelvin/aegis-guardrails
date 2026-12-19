@@ -142,13 +142,14 @@ def list_archives(tenant_id: str, archive_dir: str | None = None) -> list[dict[s
     return manifests
 
 
-async def purge_expired_payloads(session: AsyncSession) -> int:
+async def purge_expired_payloads(session: AsyncSession, tenant_id: str | None = None) -> int:
     from .db import AuditPayload
 
     now = datetime.now(UTC)
-    rows = (
-        await session.execute(select(AuditPayload).where(AuditPayload.legal_hold.is_(False)))
-    ).scalars().all()
+    query = select(AuditPayload).where(AuditPayload.legal_hold.is_(False))
+    if tenant_id:
+        query = query.where(AuditPayload.tenant_id == tenant_id)
+    rows = (await session.execute(query)).scalars().all()
     removed = 0
     for row in rows:
         expires = row.expires_at if row.expires_at.tzinfo else row.expires_at.replace(tzinfo=UTC) if row.expires_at else None

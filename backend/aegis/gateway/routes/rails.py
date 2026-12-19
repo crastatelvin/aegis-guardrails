@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import hashlib
-from datetime import UTC, datetime, timedelta
 from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -12,7 +11,8 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ...db import Approval, SessionState, get_session
+from ...approvals import find_valid_approval, get_or_create_pending
+from ...db import SessionState, get_session
 from ...domain import Action, Decision, Finding, Rail, Severity, SourceType, TrustLevel
 from ...normalize import provenance_for_role
 from ...pipeline import GuardrailEngine
@@ -325,19 +325,25 @@ async def tool_call_rail(
     approval_id = None
     if decision.action == Action.REQUIRE_APPROVAL and body.mode == "enforce":
         subject = hashlib.sha256(f"{body.tool.name}:{body.tool.args}".encode()).hexdigest()
-        approval = Approval(
-            tenant_id=auth.tenant_id,
-            kind="tool",
-            subject_hash=subject,
-            status="pending",
-            requested_by=auth.name,
-            reason=decision.reason,
-            expires_at=datetime.now(UTC) + timedelta(minutes=30),
-        )
-        session.add(approval)
-        await session.flush()
-        approval_id = approval.id
-        decision.metadata["approval_id"] = approval_id
+        approved = await find_valid_approval(session, auth.tenant_id, "tool", subject)
+        if approved is not None:
+            decision.action = Action.FLAG
+            decision.metadata["approval_satisfied"] = True
+            decision.metadata["approval_id"] = approved.id
+            decision.metadata["approved_by"] = approved.decided_by
+            decision.reason = f"Approval satisfied by {approved.decided_by}: {decision.reason}"
+        else:
+            approval = await get_or_create_pending(
+                session,
+                tenant_id=auth.tenant_id,
+                kind="tool",
+                subject_hash=subject,
+                requested_by=auth.name,
+                reason=decision.reason,
+                minutes=30,
+            )
+            approval_id = approval.id
+            decision.metadata["approval_id"] = approval_id
     await log_decision(
         session,
         auth,

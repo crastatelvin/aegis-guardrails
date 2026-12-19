@@ -64,3 +64,43 @@ Docker Compose (Postgres + Redis + gateway + nginx Console) and a Helm chart
 (gateway/web deployments, services, config map, existing-secret reference, HPA,
 PDB, ingress). Health endpoints are excluded from rate limiting; `/metrics`
 exposes Prometheus data.
+
+
+## Decision cache: scoped, non-blocking only
+Cache keys include tenant/app/rail/policy hash/detector+config signature and
+input context hashes. Blocking and breaker-downgraded decisions are never cached
+so the circuit breaker always observes block volume; session/canary requests
+bypass the cache; every request is still audited.
+
+## Circuit breaker semantics
+The block-rate breaker intentionally downgrades blocking actions to `flag` with
+metadata `breaker_override` during a cooldown window to prevent false-positive
+DoS. Execution/tool rails bypass the breaker; admins can inspect/reset via API
+and admin audit records the action.
+
+## Approvals: exact-subject, second-person
+Approvals bind to a subject hash (policy id+version+sha256 or tool name+args).
+A different admin must approve; retrying an approved tool/MCP call is allowed
+with `approval_satisfied`, and approvals expire. Tool rails rely on external
+sandboxes; the gateway guards arguments/outputs only.
+
+## MCP manifest pinning
+MCP manifests are canonicalized and SHA-256 pinned. Until pinned, or after any
+drift, sessions are marked drift and calls are blocked. Tool descriptions and
+outputs are scanned as untrusted content; approved manifests are required for
+calls.
+
+## OIDC/SCIM single-tenant console
+OIDC authorization-code + JWKS verification creates revocable opaque admin
+sessions stored as hashes. SCIM 2.0 supports User CRUD with bearer token and
+deactivation revokes sessions. Multi-tenant IdP mapping is intentionally minimal.
+
+## Archives and payload store
+Encrypted payloads require both server flag and tenant opt-in; access is
+audited. Archives are signed JSONL + manifest files written read-only, with
+optional S3 Object Lock upload; verification checks checksum and HMAC.
+
+## Optional neural models
+Neural detectors live behind the `neural` extra, default disabled, lazily loaded,
+and degrade safely. They are not bundled to keep the base install lightweight
+and license-clean.

@@ -11,7 +11,11 @@ export default function LoginPage() {
   const location = useLocation();
   const [key, setKey] = useState("");
   const [show, setShow] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(() => {
+    const ssoError = new URLSearchParams(window.location.search).get("sso_error");
+    if (!ssoError) return "";
+    return ssoError === "not_authorized" ? "SSO sign-in was not authorized for this account." : `SSO sign-in failed: ${ssoError}`;
+  });
   const [loading, setLoading] = useState(false);
   const [oidcEnabled, setOidcEnabled] = useState(false);
 

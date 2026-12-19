@@ -115,13 +115,15 @@ class DecisionCache:
         while len(memory) > max_entries:
             memory.popitem(last=False)
 
-    async def clear(self) -> None:
+    async def clear(self, tenant_id: str | None = None) -> None:
         memory, _ = _memory_store()
-        memory.clear()
+        prefix = f"aegis:cache:{tenant_id}:" if tenant_id else "aegis:cache:"
+        for key in [k for k in list(memory) if k.startswith(prefix)]:
+            memory.pop(key, None)
         redis_client = self._redis()
         if redis_client is not None:
             try:
-                keys = [k async for k in redis_client.scan_iter(match="aegis:cache:*")]
+                keys = [k async for k in redis_client.scan_iter(match=f"{prefix}*")]
                 if keys:
                     await redis_client.delete(*keys)
             except Exception:  # noqa: BLE001

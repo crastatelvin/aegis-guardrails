@@ -112,6 +112,7 @@ function qs(params: Record<string, string | number | boolean | undefined | null>
 
 export const api = {
   verify: () => request<Profile>("/v1/auth/verify"),
+  logout: () => request<{ ok: boolean }>("/v1/auth/logout", { method: "POST" }),
   stats: (hours = 24) => request<Stats>(`/v1/stats${qs({ hours })}`),
   threats: (limit = 50) => request<AuditEvent[]>(`/v1/threats${qs({ limit })}`),
   auditEvents: (params: {

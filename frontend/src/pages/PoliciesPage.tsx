@@ -45,12 +45,14 @@ export default function PoliciesPage() {
   const [error, setError] = useState("");
 
   const policiesQuery = useQuery({ queryKey: ["policies"], queryFn: api.policies });
+  const isAdmin = Boolean(profile?.is_admin);
   const approvalsQuery = useQuery({
     queryKey: ["approvals", "pending"],
     queryFn: () => api.approvals({ status: "pending" }),
     refetchInterval: 10000,
+    enabled: isAdmin,
   });
-  const pendingPublishApprovals = (approvalsQuery.data || []).filter((item) => item.kind === "policy_publish");
+  const pendingApprovals = approvalsQuery.data || [];
   const policies = policiesQuery.data || [];
 
   useEffect(() => {
@@ -445,36 +447,43 @@ export default function PoliciesPage() {
                 </div>
               </Card>
 
-              <Card
-                title="Approval queue"
-                description="Four-eyes publish approvals for this tenant"
-                actions={<Badge tone={pendingPublishApprovals.length ? "warning" : "neutral"}>{pendingPublishApprovals.length} pending</Badge>}
-              >
-                {profile?.features?.require_policy_approval && (
-                  <div className="alert info mb-3">
-                    <ShieldCheck size={14} style={{ flexShrink: 0, marginTop: 1 }} />
-                    <span>Four-eyes approval is enabled: publishing a policy draft requires a second admin to approve the request.</span>
-                  </div>
-                )}
-                {pendingPublishApprovals.length === 0 ? (
-                  <div className="text-sm text-faint">No pending publish approvals.</div>
-                ) : (
-                  <div className="flex flex-col gap-2">
-                    {pendingPublishApprovals.map((approval) => (
-                      <div key={approval.id} className="flex items-center justify-between gap-3 flex-wrap" style={{ padding: "9px 10px", border: "1px solid var(--border)", borderRadius: 8 }}>
-                        <div>
-                          <div className="text-sm" style={{ fontWeight: 600 }}>{approval.reason || "Publish approval"}</div>
-                          <div className="mono text-xs text-faint">requested by {approval.requested_by} · {formatDateTime(approval.created_at)}</div>
+              {isAdmin && (
+                <Card
+                  title="Approval queue"
+                  description="Policy publish, tool-call, and MCP approvals"
+                  actions={<Badge tone={pendingApprovals.length ? "warning" : "neutral"}>{pendingApprovals.length} pending</Badge>}
+                >
+                  {profile?.features?.require_policy_approval && (
+                    <div className="alert info mb-3">
+                      <ShieldCheck size={14} style={{ flexShrink: 0, marginTop: 1 }} />
+                      <span>Four-eyes approval is enabled: publishing a policy draft and approving tool/MCP retries require a second admin.</span>
+                    </div>
+                  )}
+                  {pendingApprovals.length === 0 ? (
+                    <div className="text-sm text-faint">No pending approvals.</div>
+                  ) : (
+                    <div className="flex flex-col gap-2">
+                      {pendingApprovals.map((approval) => (
+                        <div key={approval.id} className="flex items-center justify-between gap-3 flex-wrap" style={{ padding: "9px 10px", border: "1px solid var(--border)", borderRadius: 8 }}>
+                          <div>
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <Badge tone={approval.kind === "policy_publish" ? "accent" : approval.kind === "mcp_tool" ? "info" : "warning"}>
+                                {approval.kind.replace(/_/g, " ")}
+                              </Badge>
+                              <span className="text-sm" style={{ fontWeight: 600 }}>{approval.reason || "Approval request"}</span>
+                            </div>
+                            <div className="mono text-xs text-faint mt-1">requested by {approval.requested_by} · {formatDateTime(approval.created_at)} · expires {approval.expires_at ? formatDateTime(approval.expires_at) : "—"}</div>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <Button size="sm" variant="primary" onClick={() => void decideApproval(approval.id, "approve")}>Approve</Button>
+                            <Button size="sm" variant="secondary" onClick={() => void decideApproval(approval.id, "reject")}>Reject</Button>
+                          </div>
                         </div>
-                        <div className="flex items-center gap-2">
-                          <Button size="sm" variant="primary" onClick={() => void decideApproval(approval.id, "approve")}>Approve</Button>
-                          <Button size="sm" variant="secondary" onClick={() => void decideApproval(approval.id, "reject")}>Reject</Button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </Card>
+                      ))}
+                    </div>
+                  )}
+                </Card>
+              )}
 
               <Card title="Version history" description="Published versions are immutable and signed">
                 <div className="flex flex-col gap-2">

@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
+
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ...config import get_settings
-from ...db import App, Tenant, get_session
+from ...db import AdminSession, App, Tenant, get_session
 from ..services import AuthContext, require_auth
 
 router = APIRouter(tags=["auth"])
@@ -48,3 +50,13 @@ async def verify(auth: AuthContext = Depends(require_auth), session: AsyncSessio
 @router.get("/v1/admin/me")
 async def me(auth: AuthContext = Depends(require_auth), session: AsyncSession = Depends(get_session)) -> dict:
     return await _profile(auth, session)
+
+
+@router.post("/v1/auth/logout")
+async def logout(auth: AuthContext = Depends(require_auth), session: AsyncSession = Depends(get_session)) -> dict:
+    if auth.auth_method == "session":
+        row = await session.get(AdminSession, auth.key_id)
+        if row is not None and row.revoked_at is None:
+            row.revoked_at = datetime.now(UTC)
+            await session.commit()
+    return {"ok": True}

@@ -25,6 +25,7 @@ const SCOPES = [
   { id: "proxy:chat", label: "proxy:chat", hint: "Use /v1/chat/completions proxy" },
   { id: "models:read", label: "models:read", hint: "List available models" },
   { id: "audit:read", label: "audit:read", hint: "Read and export audit log" },
+  { id: "mcp:call", label: "mcp:call", hint: "Create MCP sessions and call guarded tools" },
 ];
 
 export default function KeysPage() {

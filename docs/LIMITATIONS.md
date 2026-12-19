@@ -39,9 +39,10 @@
   data residency per region; automated cross-region replication is not bundled.
 - **OIDC/SCIM** support single-tenant console provisioning; multi-tenant SCIM
   mapping and IdP group-to-role mapping are minimal.
-- **Decision cache** stores only deterministic policy decisions for input/output
-  rails up to 16k chars, scoped by tenant/policy/detector versions; cache hits
-  skip audit? No — every request is still audited; only detector execution is
-  skipped.
+- **Decision cache** stores only deterministic non-blocking decisions for
+  input/output rails up to 16k chars, scoped by tenant/policy/detector versions.
+  Every request is still audited; cache hits skip detector execution only.
+  Blocking decisions and breaker-downgraded outcomes are never cached so the
+  circuit breaker observes every block.
 - **License:** Apache-2.0. Optional neural models (Llama Guard / Prompt Guard)
   and hosted providers are governed by their own licenses and terms.

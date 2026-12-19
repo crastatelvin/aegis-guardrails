@@ -46,7 +46,7 @@ async def cache_stats(auth: AuthContext = Depends(require_auth)) -> dict:
 @router.post("/cache/clear")
 async def cache_clear(auth: AuthContext = Depends(require_auth), session: AsyncSession = Depends(get_session)) -> dict:
     require_admin(auth)
-    await get_decision_cache().clear()
+    await get_decision_cache().clear(auth.tenant_id)
     session.add(
         AdminAudit(
             tenant_id=auth.tenant_id,

@@ -53,7 +53,7 @@ packages = ["backend/aegis"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["backend"]
+pythonpath = ["backend", "sdks/python"]
 asyncio_mode = "auto"
 filterwarnings = ["ignore::DeprecationWarning"]
 

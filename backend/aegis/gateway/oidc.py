@@ -88,7 +88,7 @@ async def exchange_and_verify(code: str, nonce: str | None = None) -> dict[str, 
         )
     except Exception as exc:  # noqa: BLE001
         raise HTTPException(status_code=401, detail={"code": "AEG-4012", "message": f"Invalid OIDC token: {exc}"}) from exc
-    if nonce and claims.get("nonce") and claims["nonce"] != nonce:
+    if nonce and claims.get("nonce") != nonce:
         raise HTTPException(status_code=401, detail={"code": "AEG-4012", "message": "OIDC nonce mismatch"})
     return claims
 

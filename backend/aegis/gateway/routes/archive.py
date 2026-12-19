@@ -67,7 +67,7 @@ async def purge_payloads(
     session: AsyncSession = Depends(get_session),
 ) -> dict:
     require_admin(auth)
-    removed = await purge_expired_payloads(session)
+    removed = await purge_expired_payloads(session, auth.tenant_id)
     session.add(
         AdminAudit(
             tenant_id=auth.tenant_id,

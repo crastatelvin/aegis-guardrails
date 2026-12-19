@@ -86,7 +86,8 @@ Severity mapping is global: `low → info`, `medium → warning`,
 
 - Sidebar collapses to icon rail below 1100px; mobile uses a sheet menu.
 - Navigation groups: **Monitor** (Overview, Live Audit), **Protect** (Playground,
-  Policies, Detectors), **Configure** (Providers & Models, API Keys, Settings).
+  Policies, Detectors), **Configure** (Providers & Models, MCP Servers, API Keys,
+  Settings).
 - Topbar shows connection indicator (API + WebSocket), active environment badge,
   and account menu (logout).
 
@@ -169,16 +170,30 @@ Severity mapping is global: `low → info`, `medium → warning`,
   live "list models" call where supported.
 - Secrets never returned by the API; only `configured: true` and masked hint.
 
-### 5.8 API Keys (Configure)
+### 5.8 MCP Servers (Configure)
+- Server cards: name, endpoint URL, credential status, allowlist, pinned
+  manifest hash, enabled/pinned badges.
+- Actions: Discover tools (fetches manifest, scans descriptions, shows warnings
+  and discovered tool cards), Pin manifest, Create guarded session (shows drift
+  status and session id), Delete with confirmation.
+- Register modal: name, endpoint URL, bearer token (write only), allowed tools,
+  enabled toggle.
+
+### 5.9 API Keys (Configure)
 - Table: name, prefix, scopes, environment, created, last used, status.
 - Create key modal: name, scopes, expiry; secret shown once with copy button.
 - Revoke with confirm dialog. Cannot delete the current session key without
   confirmation.
 
-### 5.9 Settings (Configure)
-- Tabs: General (tenant/app info, environment, data retention), Security
-  (session, CORS note), About (version, build, docs links, audit chain status).
-- Read-only environment info and editable tenant name/retention.
+### 5.10 Settings (Configure)
+- Tabs: **General** (tenant/app info, environment, retention, encrypted payload
+  storage toggle, purge expired payloads), **Security & Operations** (auth/OIDC/
+  SCIM/approval status, breaker status/reset, decision cache stats/clear, audit
+  chain verify, WORM archive create/list/verify), **About** (version, runtime,
+  auth method, docs).
+- Policies page includes an admin-only approval queue card covering policy
+  publish, tool-call, and MCP approvals; Live Audit drawer can reveal encrypted
+  payloads for events flagged `payload_stored`.
 
 ## 6. States, errors, and feedback
 - Loading: skeleton rows/cards, never spinners alone for full pages.

@@ -47,6 +47,16 @@ It ships with:
   default, lazily loaded, degrade safely).
 - **Evaluation harness** (`aegis eval run`) with gates that run in CI.
 
+## Client SDKs
+
+- **Python** (`sdks/python/aegis_guardrails.py`): sync + async `AegisClient` /
+  `AegisAsyncClient` for input/output/retrieval/tool/session rails, chat, and
+  streaming chat deltas.
+- **TypeScript** (`sdks/typescript/aegis.ts`): dependency-free `AegisClient`
+  with rails checks, chat, and async-generator `streamChat`.
+- **OpenAI SDK drop-in**: point `base_url` at `http://localhost:8000/v1` with an
+  AEGIS key (see `examples/openai_dropin.py`).
+
 ## Quick start
 
 Requirements: Python 3.12+, Node.js 18+ (Docker and Redis/Postgres are optional
@@ -225,6 +235,7 @@ All `/v1/*` endpoints require `Authorization: Bearer <api-key>` (or
 |---|---|---|
 | `/healthz`, `/readyz`, `/metrics` | GET | Health, readiness, Prometheus metrics |
 | `/v1/auth/verify`, `/v1/admin/me` | GET | Key profile and tenant info |
+| `/v1/auth/logout` | POST | Revoke current SSO admin session |
 | `/v1/rails/input` | POST | Prompt or chat message input rail |
 | `/v1/rails/output` | POST | Model output rail |
 | `/v1/rails/retrieval` | POST | RAG chunk rail |
@@ -337,11 +348,19 @@ backend/aegis/
   detectors/      # plugin registry + built-in detectors
   policy/         # schema, evaluator, lint, defaults
   providers/      # OpenAI-compatible, Anthropic, Gemini, presets, router/failover
-  gateway/        # FastAPI app, auth, routes, WebSocket, metrics, seed
+  gateway/        # FastAPI app, auth, OIDC/SCIM, routes, WebSocket, metrics, seed
   evals/          # datasets + runner + gates
+  archive.py      # signed WORM audit archives + payload purge
+  approvals.py    # shared approval workflow helpers
+  breaker.py      # block-rate false-positive circuit breaker
+  cache.py        # Redis/memory decision cache
+  mcp.py          # MCP HTTP JSON-RPC client + manifest hashing
+sdks/
+  python/         # sync + async Python client
+  typescript/     # fetch-based TypeScript client
 frontend/src/
   components/ui.tsx, AppShell.tsx
-  pages/          # Login, Overview, Playground, Audit, Policies, Detectors, Providers, Keys, Settings
+  pages/          # Login, Overview, Playground, Audit, Policies, Detectors, Providers, MCP, Keys, Settings
   lib/            # typed API client, WebSocket, formatting
   styles/         # tokens, base, components, utilities
 tests/            # backend tests
@@ -385,6 +404,9 @@ missing the detector degrades and the decision records the failure.
 - Multi-region deployments are guidance-level: run regional data planes against
   a shared control DB or replicate, and keep archives in each region; no
   automated cross-region audit replication is bundled.
+- Tool/MCP approvals are satisfied by retrying the same call after a second
+  admin approves the exact subject hash; approvals expire and are scoped per
+  tenant. Approval queue UI is available to admin accounts.
 - SQLite is supported for local development; use PostgreSQL for production
   multi-worker deployments.
 

@@ -97,7 +97,7 @@ async def authenticate_raw(session: AsyncSession, raw_key: str | None) -> AuthCo
         if expires < datetime.now(UTC):
             raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail={"code": "AEG-4004", "message": "API key has expired."})
     row.last_used_at = datetime.now(UTC)
-    await session.flush()
+    await session.commit()
     return AuthContext(
         key_id=row.id,
         tenant_id=row.tenant_id,

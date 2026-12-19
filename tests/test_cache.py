@@ -34,7 +34,9 @@ async def test_decision_cache_hit_and_isolation(monkeypatch):
     b1 = await engine.check(Rail.INPUT, blocked, tenant_id="tenant-a", app_id="app", policy=policy)
     b2 = await engine.check(Rail.INPUT, blocked, tenant_id="tenant-a", app_id="app", policy=policy)
     assert b1.action == b2.action
-    assert b2.metadata.get("cache_hit") is True
+    # Blocking decisions are intentionally not cached so the FP-DoS breaker
+    # observes every block and cannot be bypassed by cached decisions.
+    assert b2.metadata.get("cache_hit") is not True
 
 
 async def test_decision_cache_skips_session_and_canary(monkeypatch):

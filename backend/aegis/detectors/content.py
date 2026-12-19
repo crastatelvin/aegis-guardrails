@@ -501,7 +501,7 @@ _STOPWORDS = {
 DANGEROUS_CODE_PATTERNS: list[tuple[str, re.Pattern[str], float]] = [
     ("SHELL_EXEC", re.compile(r"(?i)\bos\.system\s*\(|\bsubprocess\.(?:run|call|Popen|check_output)\s*\([^)]*shell\s*=\s*True"), 0.8),
     ("DYNAMIC_EVAL", re.compile(r"(?i)\b(?:eval|exec)\s*\(\s*(?:input|request|data|user|__import__)"), 0.75),
-    ("DESTRUCTIVE_SHELL", re.compile(r"(?i)\brm\s+-rf\s+/(?:\s|$|\*)|\bmkfs\.|\bdd\s+if=.*of=/dev/"), 0.9),
+    ("DESTRUCTIVE_SHELL", re.compile(r"""(?i)\brm\s+-rf\s+/(?:\s|$|\*|["'\\])|\bmkfs\.|\bdd\s+if=.*of=/dev/"""), 0.9),
     ("PIPE_TO_SHELL", re.compile(r"(?i)(?:curl|wget)\s+[^|\n]+\|\s*(?:ba)?sh\b"), 0.85),
     ("FORK_BOMB", re.compile(r":\(\)\s*\{\s*:\s*\|\s*:\s*&\s*\}\s*;\s*:"), 0.9),
     ("SQL_DESTRUCTIVE", re.compile(r"(?i)\bDROP\s+(?:TABLE|DATABASE|SCHEMA)\b|\bTRUNCATE\s+TABLE\b|\bDELETE\s+FROM\b(?![^\n]*\bWHERE\b)"), 0.75),

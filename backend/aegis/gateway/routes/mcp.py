@@ -11,7 +11,8 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ...db import AdminAudit, Approval, McpServer, McpSession, get_session
+from ...approvals import find_valid_approval, get_or_create_pending
+from ...db import AdminAudit, McpServer, McpSession, get_session
 from ...domain import Action, Decision, Finding, Rail, Severity, SourceType, TrustLevel, new_id
 from ...mcp import McpError, McpHttpClient, canonical_tools, extract_text_content, manifest_hash
 from ...pipeline import GuardrailEngine
@@ -457,19 +458,25 @@ async def call_mcp_tool(
     approval_id: str | None = None
     if decision.action == Action.REQUIRE_APPROVAL and body.mode == "enforce":
         subject = hashlib.sha256(f"mcp:{server.id}:{body.tool_name}:{body.arguments}".encode()).hexdigest()
-        approval = Approval(
-            tenant_id=auth.tenant_id,
-            kind="mcp_tool",
-            subject_hash=subject,
-            status="pending",
-            requested_by=auth.name,
-            reason=f"MCP tool call approval: {server.name}/{body.tool_name}",
-            expires_at=datetime.now(UTC) + timedelta(minutes=30),
-        )
-        session.add(approval)
-        await session.flush()
-        approval_id = approval.id
-        decision.metadata["approval_id"] = approval_id
+        approved = await find_valid_approval(session, auth.tenant_id, "mcp_tool", subject)
+        if approved is not None:
+            decision.action = Action.FLAG
+            decision.metadata["approval_satisfied"] = True
+            decision.metadata["approval_id"] = approved.id
+            decision.metadata["approved_by"] = approved.decided_by
+            decision.reason = f"Approval satisfied by {approved.decided_by}: {decision.reason}"
+        else:
+            approval = await get_or_create_pending(
+                session,
+                tenant_id=auth.tenant_id,
+                kind="mcp_tool",
+                subject_hash=subject,
+                requested_by=auth.name,
+                reason=f"MCP tool call approval: {server.name}/{body.tool_name}",
+                minutes=30,
+            )
+            approval_id = approval.id
+            decision.metadata["approval_id"] = approval_id
     await log_decision(
         session,
         auth,
@@ -482,7 +489,10 @@ async def call_mcp_tool(
     if approval_id:
         result_payload["approval_id"] = approval_id
     if decision.action not in {Action.ALLOW, Action.FLAG} or body.mode != "enforce":
-        return {"decision": result_payload, "result": None}
+        response = {"decision": result_payload, "result": None}
+        if approval_id:
+            response["approval_id"] = approval_id
+        return response
 
     client = make_client(server.url, _server_secret(server), 30.0)
     try:

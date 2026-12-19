@@ -148,3 +148,33 @@ async def test_scim_crud_and_auth(client, monkeypatch):
     r = await client.get("/v1/admin/admin-audit", params={"limit": 20})
     assert r.status_code == 200
     assert any(entry["action"].startswith("scim.user") for entry in r.json())
+
+
+async def test_logout_revokes_session(client):
+    from datetime import UTC, datetime, timedelta
+
+    from aegis.db import AdminSession, AdminUser, get_session_factory
+    from aegis.security import hash_session_token
+
+    token = "sess_" + "logout-test-token-123456"
+    factory = get_session_factory()
+    async with factory() as session:
+        user = AdminUser(tenant_id="ten_default", username="logout@example.test", display_name="Logout User", roles=["admin"], active=True)
+        session.add(user)
+        await session.flush()
+        session.add(
+            AdminSession(
+                tenant_id="ten_default",
+                user_id=user.id,
+                token_hash=hash_session_token(token),
+                expires_at=datetime.now(UTC) + timedelta(hours=1),
+            )
+        )
+        await session.commit()
+    headers = {"Authorization": f"Bearer {token}"}
+    r = await client.get("/v1/auth/verify", headers=headers)
+    assert r.status_code == 200
+    r = await client.post("/v1/auth/logout", headers=headers)
+    assert r.status_code == 200
+    r = await client.get("/v1/auth/verify", headers=headers)
+    assert r.status_code == 401
