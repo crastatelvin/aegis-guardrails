@@ -16,7 +16,7 @@ router = APIRouter(tags=["system"])
 @router.get("/healthz")
 async def healthz() -> dict:
     settings = get_settings()
-    return {"status": "ok", "version": settings.version, "env": settings.env, "service": "aegis-gateway"}
+    return {"status": "ok", "version": settings.version, "env": settings.env, "region": settings.region, "service": "aegis-gateway"}
 
 
 @router.get("/readyz")

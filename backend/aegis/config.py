@@ -77,7 +77,9 @@ class Settings(BaseSettings):
     breaker_cooldown_seconds: int = 120
     payload_store_enabled: bool = False
     payload_retention_days: int = 7
-    archive_dir: str | None = None
+    archive_dir: str = "./data/audit-archive"
+    archive_s3_bucket: str | None = None
+    region: str = "local"
     oidc_enabled: bool = False
     oidc_issuer: str | None = None
     oidc_client_id: str | None = None

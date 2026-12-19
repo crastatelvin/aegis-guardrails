@@ -68,7 +68,7 @@ async def _run_cases(cases: list[dict[str, Any]], rail: Rail, engine: GuardrailE
             tenant_id="eval",
             app_id="eval",
             policy=policy,
-            extra={"canary": case.get("canary")},
+            extra={"canary": case.get("canary"), "breaker": False},
             mode="enforce",
             trust=TrustLevel.USER if rail != Rail.OUTPUT else TrustLevel.USER,
             source=SourceType.USER if rail != Rail.OUTPUT else SourceType.MODEL,
@@ -194,6 +194,7 @@ async def run_suite(name: str, policy: CompiledPolicy | None = None) -> dict[str
                     mode="enforce",
                     source=SourceType.MODEL,
                     trust=TrustLevel.USER,
+                    extra={"breaker": False},
                 )
                 if decision.action == Action.ALLOW:
                     leaked_any = True

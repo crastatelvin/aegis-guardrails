@@ -19,6 +19,7 @@ from ..db import (
     AuditEvent,
     Policy,
     PolicyVersion,
+    Tenant,
     get_session,
 )
 from ..domain import Decision
@@ -191,6 +192,13 @@ async def log_decision(
     output_text: str = "",
     metadata: dict | None = None,
 ) -> AuditEvent:
+    settings = get_settings()
+    tenant = await session.get(Tenant, auth.tenant_id)
+    allow_payload = bool((tenant.settings or {}).get("allow_payload_storage")) if tenant else False
+    store_payload = bool(settings.payload_store_enabled and allow_payload and (input_text or output_text))
+    event_metadata = dict(metadata or {})
+    if store_payload:
+        event_metadata["payload_stored"] = True
     event = await append_event(
         session,
         auth.tenant_id,
@@ -198,7 +206,8 @@ async def log_decision(
         decision,
         input_text=input_text,
         output_text=output_text,
-        metadata=metadata,
+        metadata=event_metadata,
+        store_payload=store_payload,
     )
     await session.commit()
     await broadcast_event(

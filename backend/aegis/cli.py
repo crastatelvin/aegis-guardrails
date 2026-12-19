@@ -64,6 +64,44 @@ def _cmd_policy_simulate(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_audit_archive(args: argparse.Namespace) -> int:
+    from .archive import create_audit_archive
+    from .db import get_session_factory, init_db
+
+    async def run() -> dict:
+        await init_db()
+        factory = get_session_factory()
+        async with factory() as session:
+            return await create_audit_archive(session, args.tenant, archive_dir=args.output_dir)
+
+    result = asyncio.run(run())
+    print(json.dumps(result, indent=2, default=str))
+    return 0 if result.get("verified") else 1
+
+
+def _cmd_audit_verify_archive(args: argparse.Namespace) -> int:
+    from .archive import verify_archive_manifest
+
+    result = verify_archive_manifest(args.manifest)
+    print(json.dumps(result, indent=2))
+    return 0 if result.get("valid") else 1
+
+
+def _cmd_audit_purge(_args: argparse.Namespace) -> int:
+    from .archive import purge_expired_payloads
+    from .db import get_session_factory, init_db
+
+    async def run() -> int:
+        await init_db()
+        factory = get_session_factory()
+        async with factory() as session:
+            return await purge_expired_payloads(session)
+
+    removed = asyncio.run(run())
+    print(json.dumps({"removed": removed}))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="aegis", description="AEGIS Guardrails CLI")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -92,6 +130,18 @@ def main(argv: list[str] | None = None) -> int:
     p_sim.add_argument("--mode", default="enforce", choices=["enforce", "log_only", "shadow"])
     p_sim.add_argument("--canary")
     p_sim.set_defaults(func=_cmd_policy_simulate)
+
+    p_audit = sub.add_parser("audit", help="Audit archive and retention utilities")
+    audit_sub = p_audit.add_subparsers(dest="audit_command", required=True)
+    p_arch = audit_sub.add_parser("archive", help="Create a signed WORM audit archive")
+    p_arch.add_argument("--tenant", default="ten_default")
+    p_arch.add_argument("--output-dir", default=None)
+    p_arch.set_defaults(func=_cmd_audit_archive)
+    p_verify = audit_sub.add_parser("verify-archive", help="Verify an archive manifest")
+    p_verify.add_argument("manifest")
+    p_verify.set_defaults(func=_cmd_audit_verify_archive)
+    p_purge = audit_sub.add_parser("purge-payloads", help="Delete expired encrypted payloads")
+    p_purge.set_defaults(func=_cmd_audit_purge)
 
     args = parser.parse_args(argv)
     return int(args.func(args))
