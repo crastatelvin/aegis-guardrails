@@ -19,6 +19,7 @@ dependencies = [
   "jsonschema>=4.23.0",
   "prometheus-client>=0.21.0",
   "redis>=8.2.1",
+  "pyjwt>=2.15.1",
 ]
 
 [dependency-groups]

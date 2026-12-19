@@ -30,5 +30,5 @@
   enabled by default and has no retrieval UI.
 - **MCP proxy** endpoint is not implemented in this milestone; tool-call rails
   and provider proxying are implemented.
-- **License:** the repository LICENSE file is CC BY-NC 4.0 (non-commercial).
-  Commercial production use requires changing the license with the owner.
+- **License:** Apache-2.0. Optional neural models (Llama Guard / Prompt Guard)
+  and hosted providers are governed by their own licenses and terms.

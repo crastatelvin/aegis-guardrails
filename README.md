@@ -344,6 +344,7 @@ focus states, skeletons, empty states, and responsive layouts.
 
 ## License
 
-See [`LICENSE`](./LICENSE). The repository's original license file is
-CC BY-NC 4.0 — for commercial production use, switch to Apache-2.0 or another
-commercial-friendly license with the project owner's approval.
+Apache License 2.0 — see [`LICENSE`](./LICENSE) and [`NOTICE`](./NOTICE).
+Third-party components (FastAPI, React, Recharts, etc.) retain their own
+licenses; optional neural guard models (Llama Guard, Llama Prompt Guard) are
+subject to the Llama Community License and are not bundled in this repository.
