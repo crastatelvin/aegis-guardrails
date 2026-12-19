@@ -54,11 +54,20 @@ export default function AuditPage() {
   const columns: Column<AuditEvent>[] = useMemo(
     () => [
       { key: "ts", header: "Time", width: "150px", render: (row) => <span className="mono text-xs" title={row.ts}>{formatDateTime(row.ts)}</span> },
-      { key: "request_id", header: "Request", width: "150px", render: (row) => <span className="mono text-xs">{shortId(row.request_id, 14)}</span> },
-      { key: "rail", header: "Rail", width: "90px", render: (row) => <Badge tone="neutral">{row.rail}</Badge> },
-      { key: "action", header: "Decision", width: "115px", render: (row) => <ActionBadge action={row.action} /> },
-      { key: "severity", header: "Severity", width: "100px", render: (row) => <SeverityBadge severity={row.severity} /> },
-      { key: "risk", header: "Risk", width: "70px", render: (row) => <span className="mono text-xs">{Math.round(row.risk_score * 100)}</span> },
+      {
+        key: "request_id",
+        header: "Request",
+        width: "150px",
+        render: (row) => (
+          <div>
+            <div className="mono text-xs" style={{ color: "var(--text)" }}>{shortId(row.request_id, 14)}</div>
+            <div className="text-xs text-faint" style={{ marginTop: 2 }}>{row.rail} rail</div>
+          </div>
+        ),
+      },
+      { key: "action", header: "Decision", width: "110px", render: (row) => <ActionBadge action={row.action} /> },
+      { key: "severity", header: "Severity", width: "90px", render: (row) => <SeverityBadge severity={row.severity} /> },
+      { key: "risk", header: "Risk", width: "55px", render: (row) => <span className="mono text-xs">{Math.round(row.risk_score * 100)}</span> },
       {
         key: "categories",
         header: "Categories",
@@ -72,7 +81,7 @@ export default function AuditPage() {
       {
         key: "preview",
         header: "Input preview",
-        render: (row) => <span className="truncate" style={{ display: "block", maxWidth: 280 }}>{row.input_preview || "—"}</span>,
+        render: (row) => <span className="truncate" style={{ display: "block", maxWidth: 220 }} title={row.input_preview || ""}>{row.input_preview || "—"}</span>,
       },
       {
         key: "latency",

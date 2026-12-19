@@ -120,10 +120,12 @@ export default function PoliciesPage() {
     setError("");
     try {
       const version = await api.createVersion(detail.id);
-      await refresh();
+      const refreshed = await api.policy(detail.id);
+      queryClient.setQueryData(["policy", detail.id], refreshed);
       setSelectedVersionId(version.id);
       setYaml(version.yaml);
       setOriginalYaml(version.yaml);
+      await queryClient.invalidateQueries({ queryKey: ["policies"] });
       toast.push(`Draft v${version.version} created`, "success");
     } catch (err) {
       toast.push(err instanceof Error ? err.message : "Could not create draft", "error");

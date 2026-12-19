@@ -45,8 +45,14 @@ const EMPTY_FORM: FormState = {
   enabled: true,
 };
 
-function isLocal(kind: string): boolean {
-  return ["ollama", "vllm", "llamacpp", "lmstudio", "local"].includes(kind);
+function isLocal(provider: { kind: string; base_url: string | null }): boolean {
+  if (["ollama", "vllm", "llamacpp", "lmstudio", "local"].includes(provider.kind)) return true;
+  try {
+    const host = new URL(provider.base_url || "").hostname;
+    return host === "localhost" || host === "127.0.0.1" || host === "0.0.0.0" || host.endsWith(".local");
+  } catch {
+    return false;
+  }
 }
 
 export default function ProvidersPage() {
@@ -226,7 +232,7 @@ export default function ProvidersPage() {
       ) : (
         <div className="split-2">
           {providers.map((provider) => {
-            const local = isLocal(provider.kind);
+            const local = isLocal(provider);
             const result = testResults[provider.id];
             return (
               <Card key={provider.id} className="provider-card">

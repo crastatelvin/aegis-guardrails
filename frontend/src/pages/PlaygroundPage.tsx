@@ -196,7 +196,8 @@ export default function PlaygroundPage() {
     ? (result.transformed.clean_response as string | undefined) ||
       (result.transformed.prompt as string | undefined) ||
       (result.transformed.redacted_text as string | undefined) ||
-      (result.transformed.replacement as string | undefined)
+      (result.transformed.replacement as string | undefined) ||
+      (result.transformed.refusal as string | undefined)
     : undefined;
 
   const rawJson = result ? JSON.stringify(result, null, 2) : proxyMeta?.raw ? JSON.stringify(proxyMeta.raw, null, 2) : "";

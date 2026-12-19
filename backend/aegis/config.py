@@ -2,12 +2,37 @@
 
 from __future__ import annotations
 
+import os
 import secrets
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import Field
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+def _load_or_create_secret_key() -> str:
+    """Persist a development secret key so API key hashes survive restarts.
+
+    Production deployments must set AEGIS_SECRET_KEY explicitly.
+    """
+    data_dir = Path(os.getenv("AEGIS_DATA_DIR", "./data"))
+    path = data_dir / ".secret_key"
+    try:
+        if path.exists():
+            existing = path.read_text(encoding="utf-8").strip()
+            if existing:
+                return existing
+        value = secrets.token_urlsafe(48)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(value, encoding="utf-8")
+        try:
+            os.chmod(path, 0o600)
+        except OSError:
+            pass
+        return value
+    except OSError:
+        return secrets.token_urlsafe(48)
 
 
 class Settings(BaseSettings):
@@ -25,7 +50,7 @@ class Settings(BaseSettings):
     version: str = "2.0.0"
 
     # Core secret used for key derivation and policy signatures.
-    secret_key: str = Field(default_factory=lambda: secrets.token_urlsafe(48))
+    secret_key: str = Field(default_factory=_load_or_create_secret_key)
     bootstrap_api_key: str | None = None
     auto_generate_key: bool = True
 
@@ -48,6 +73,12 @@ class Settings(BaseSettings):
 
     # Feature flags
     require_policy_approval: bool = False
+
+    @model_validator(mode="after")
+    def _validate_production_secret(self) -> "Settings":
+        if not self.is_development and not os.getenv("AEGIS_SECRET_KEY"):
+            raise ValueError("AEGIS_SECRET_KEY must be set explicitly in non-development environments")
+        return self
 
     @property
     def is_development(self) -> bool:

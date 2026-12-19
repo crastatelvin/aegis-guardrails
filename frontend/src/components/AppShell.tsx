@@ -78,6 +78,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     setOpen(false);
+    window.scrollTo({ top: 0 });
   }, [location.pathname]);
 
   const title = TITLES[location.pathname] || "AEGIS Console";
