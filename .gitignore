@@ -1,6 +1,32 @@
-backend/venv/
-frontend/node_modules/
-frontend/build/
-backend/.env
+# Python
 __pycache__/
-*.pyc
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+dist/
+build/
+htmlcov/
+.coverage
+
+# Local data / secrets
+.env
+.env.*
+!.env.example
+data/
+*.db
+*.sqlite3
+models/
+
+# Node
+node_modules/
+frontend/dist/
+frontend/coverage/
+*.tsbuildinfo
+
+# Editors / OS
+.DS_Store
+.idea/
+.vscode/
