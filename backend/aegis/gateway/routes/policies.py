@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import difflib
-from datetime import UTC, datetime
+import hashlib
+from datetime import UTC, datetime, timedelta
 from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -12,7 +13,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ...config import get_settings
-from ...db import Policy, PolicyVersion, get_session
+from ...db import AdminAudit, Approval, Policy, PolicyVersion, get_session
 from ...detectors import all_detectors
 from ...domain import Rail, new_id
 from ...pipeline import GuardrailEngine
@@ -280,6 +281,63 @@ async def publish_version(
     if not lint["valid"]:
         raise HTTPException(status_code=422, detail={"code": "AEG-4220", "message": "; ".join(lint["errors"]), "lint": lint})
     compiled = parse_policy(version.yaml)
+    runtime = get_settings()
+    if runtime.require_policy_approval:
+        subject_hash = hashlib.sha256(
+            f"{policy.id}:{version.id}:{compute_policy_hash(version.yaml)}".encode()
+        ).hexdigest()
+        approved = (
+            await session.execute(
+                select(Approval).where(
+                    Approval.tenant_id == auth.tenant_id,
+                    Approval.kind == "policy_publish",
+                    Approval.subject_hash == subject_hash,
+                    Approval.status == "approved",
+                )
+            )
+        ).scalars().first()
+        if approved is None:
+            pending = (
+                await session.execute(
+                    select(Approval).where(
+                        Approval.tenant_id == auth.tenant_id,
+                        Approval.kind == "policy_publish",
+                        Approval.subject_hash == subject_hash,
+                        Approval.status == "pending",
+                    )
+                )
+            ).scalars().first()
+            if pending is None:
+                pending = Approval(
+                    tenant_id=auth.tenant_id,
+                    kind="policy_publish",
+                    subject_hash=subject_hash,
+                    status="pending",
+                    requested_by=auth.name,
+                    reason=f"Publish {policy.name} v{version.version} (sha256 {version.sha256[:12]})",
+                    expires_at=datetime.now(UTC) + timedelta(hours=24),
+                )
+                session.add(pending)
+                await session.flush()
+                session.add(
+                    AdminAudit(
+                        tenant_id=auth.tenant_id,
+                        actor=auth.name,
+                        action="policy.publish_requested",
+                        target=f"{policy.name}@v{version.version}",
+                        detail={"approval_id": pending.id, "subject_hash": subject_hash},
+                    )
+                )
+                await session.commit()
+            raise HTTPException(
+                status_code=409,
+                detail={
+                    "code": "AEG-4096",
+                    "message": "Publishing requires approval from a second admin",
+                    "approval_id": pending.id,
+                    "approval_required": True,
+                },
+            )
     version.status = "published"
     version.published_at = datetime.now(UTC)
     version.signature = sign_policy(version.yaml, get_settings().secret_key)
