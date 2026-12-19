@@ -252,6 +252,7 @@ async def test_audit_events_verify_export_stats(client):
     data = r.json()
     assert data["total"] > 0
     assert data["items"]
+    assert data["items"][0]["ts"].endswith(("Z", "+00:00"))
     event_id = data["items"][0]["id"]
     r = await client.get(f"/v1/audit/events/{event_id}")
     assert r.status_code == 200
