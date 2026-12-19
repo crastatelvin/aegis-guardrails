@@ -59,7 +59,7 @@ class InjectionLexicalDetector(Detector):
         "Deterministic pattern prefilter for prompt injection and jailbreak attempts across "
         "canonical, folded, and decoded shadow texts."
     )
-    stages: ClassVar[list[Rail]] = [Rail.INPUT, Rail.RETRIEVAL]
+    stages: ClassVar[list[Rail]] = [Rail.INPUT, Rail.RETRIEVAL, Rail.EXECUTION]
     cost_class: ClassVar[str] = "free"
     latency_budget_ms: ClassVar[int] = 25
 
@@ -143,7 +143,7 @@ class InjectionSemanticDetector(Detector):
         "Heuristic semantic layer for indirect instructions, data-exfiltration requests, "
         "and multi-step override framing."
     )
-    stages: ClassVar[list[Rail]] = [Rail.INPUT, Rail.RETRIEVAL, Rail.TOOL]
+    stages: ClassVar[list[Rail]] = [Rail.INPUT, Rail.RETRIEVAL, Rail.EXECUTION, Rail.TOOL]
     cost_class: ClassVar[str] = "free"
     latency_budget_ms: ClassVar[int] = 20
 

@@ -223,7 +223,7 @@ class UrlEgressDetector(Detector):
         "Flags private-network/SSRF URLs, obfuscated markdown-image exfiltration, "
         "data URIs, and links outside an optional domain allowlist."
     )
-    stages: ClassVar[list[Rail]] = [Rail.INPUT, Rail.OUTPUT]
+    stages: ClassVar[list[Rail]] = [Rail.INPUT, Rail.OUTPUT, Rail.EXECUTION]
     cost_class: ClassVar[str] = "free"
     latency_budget_ms: ClassVar[int] = 20
 
@@ -516,7 +516,7 @@ class CodeSafetyDetector(Detector):
         "Flags dangerous code and shell patterns (dynamic execution, destructive commands, "
         "pipe-to-shell, destructive SQL) in outputs."
     )
-    stages: ClassVar[list[Rail]] = [Rail.OUTPUT, Rail.TOOL]
+    stages: ClassVar[list[Rail]] = [Rail.OUTPUT, Rail.EXECUTION, Rail.TOOL]
     cost_class: ClassVar[str] = "free"
     latency_budget_ms: ClassVar[int] = 20
 
@@ -555,7 +555,7 @@ class TopicPolicyDetector(Detector):
     description: ClassVar[str] = (
         "Tenant-configurable blocked or required topic keywords (inactive until configured)."
     )
-    stages: ClassVar[list[Rail]] = [Rail.INPUT, Rail.OUTPUT]
+    stages: ClassVar[list[Rail]] = [Rail.INPUT, Rail.OUTPUT, Rail.EXECUTION]
     cost_class: ClassVar[str] = "free"
     latency_budget_ms: ClassVar[int] = 15
 

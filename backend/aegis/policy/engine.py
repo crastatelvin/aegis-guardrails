@@ -71,9 +71,7 @@ def _finding_matches(matcher: Matcher, finding: Finding) -> bool:
         return False
     if matcher.category and finding.category != matcher.category:
         return False
-    if matcher.min_score is not None and finding.score < matcher.min_score:
-        return False
-    return True
+    return not (matcher.min_score is not None and finding.score < matcher.min_score)
 
 
 def matcher_matches(matcher: Matcher, findings: list[Finding]) -> bool:
@@ -212,7 +210,7 @@ def apply_redactions(text: str, findings: list[Finding], rules: list[Rule]) -> s
     # Compute replacements on original offsets in one pass to avoid span drift.
     replacements: list[tuple[int, int, str]] = []
     for finding in selected:
-        detector = get_detector(finding.detector)
+        get_detector(finding.detector)
         label = finding.label.replace("SECRET_", "").replace("PII_", "")
         placeholder = f"[{label}_REDACTED]"
         for start, end in finding.spans:
