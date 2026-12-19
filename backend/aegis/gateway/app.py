@@ -19,7 +19,7 @@ from ..config import get_settings
 from ..db import get_session, reset_engine
 from ..rate_limit import get_rate_limiter, reset_rate_limiter
 from .events import hub
-from .routes import approvals, audit, chat, detectors, keys, operations, policies, providers, rails, scim, sso, system, ws
+from .routes import approvals, audit, chat, detectors, keys, mcp, operations, policies, providers, rails, scim, sso, system, ws
 from .routes import auth as auth_routes
 from .routes import settings as settings_routes
 from .seed import init_app_data
@@ -183,6 +183,7 @@ def create_app() -> FastAPI:
     app.include_router(approvals.router)
     app.include_router(sso.router)
     app.include_router(scim.router)
+    app.include_router(mcp.router)
 
     @app.get("/", include_in_schema=False)
     async def root() -> dict:

@@ -28,6 +28,7 @@ ALLOWED_SCOPES = {
     "providers:read",
     "settings:read",
     "keys:read",
+    "mcp:call",
 }
 
 
